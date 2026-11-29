@@ -1,6 +1,4 @@
 import { z, type output } from "zod";
-import { AppError } from "../../common/errors/AppError.js";
-import { ErrorCode } from "../../common/errors/error-code.js";
 import {
   LlmProviderError,
   type LlmProvider,
@@ -48,6 +46,28 @@ function metricsOf(
   };
 }
 
+function scalarAnswerOf(input: QueryAnswerInput): string | null {
+  if (input.sources.length !== 1 || input.sources[0]?.rows.length !== 1) {
+    return null;
+  }
+
+  const entries = Object.entries(input.sources[0].rows[0] ?? {});
+  if (entries.length !== 1) return null;
+
+  const [label, value] = entries[0]!;
+  if (
+    value === null ||
+    (typeof value !== "string" &&
+      typeof value !== "number" &&
+      typeof value !== "boolean")
+  ) {
+    return null;
+  }
+
+  const displayLabel = `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
+  return `${displayLabel}: ${String(value)}`;
+}
+
 export class QueryAnswerService implements QueryAnswerer {
   constructor(private readonly provider: LlmProvider) {}
 
@@ -63,6 +83,11 @@ export class QueryAnswerService implements QueryAnswerer {
       };
     }
 
+    const scalarAnswer = scalarAnswerOf(input);
+    if (scalarAnswer !== null) {
+      return { answer: scalarAnswer, metrics: null };
+    }
+
     let generation: StructuredGenerationResult<QueryAnswerOutput>;
     try {
       generation = await this.provider.generateStructured({
@@ -76,12 +101,10 @@ export class QueryAnswerService implements QueryAnswerer {
       });
     } catch (error) {
       if (error instanceof LlmProviderError) {
-        throw new AppError({
-          message: error.message,
-          statusCode: error.code === "TIMEOUT" ? 504 : 502,
-          errorCode: ErrorCode.INTERNAL_SERVER_ERROR,
-          details: { providerErrorCode: error.code },
-        });
+        return {
+          answer: "Consulta concluída. Veja os dados encontrados abaixo.",
+          metrics: null,
+        };
       }
       throw error;
     }

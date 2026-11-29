@@ -23,7 +23,7 @@ export function createOrchestratorService(): OrchestratorService {
   const queryAgent = new QueryAgentService(
     new QueryGenerationService(queryProvider),
     createQueryExecutor(),
-    new QueryAnswerService(queryProvider),
+    new QueryAnswerService(orchestratorProvider),
   );
 
   const classifier = new OrchestratorClassifierService(orchestratorProvider);
