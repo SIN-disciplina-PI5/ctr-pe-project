@@ -7,7 +7,10 @@ import type {
   ConversationSnapshot,
   SaveConversationExchangeInput,
 } from "./conversation.repository.js";
-import { ChatService } from "./chat.service.js";
+import {
+  ChatService,
+  type ChatCompanyRepositoryPort,
+} from "./chat.service.js";
 import { LlmProviderError } from "./llm-provider.js";
 import type {
   OrchestratorInput,
@@ -89,14 +92,29 @@ class FakeOrchestrator {
   }
 }
 
+class FakeCompanyRepository implements ChatCompanyRepositoryPort {
+  constructor(
+    private readonly company: { id: string; ativa: boolean } | null = {
+      id: "empresa-1",
+      ativa: true,
+    },
+  ) {}
+
+  async findById(): Promise<{ id: string; ativa: boolean } | null> {
+    return this.company;
+  }
+}
+
 function createService(
   repository: FakeRepository,
   orchestrator = new FakeOrchestrator(),
+  companyRepository = new FakeCompanyRepository(),
 ) {
   return {
     service: new ChatService(
       repository,
       orchestrator as unknown as OrchestratorService,
+      companyRepository,
     ),
     orchestrator,
   };
@@ -127,6 +145,7 @@ describe("ChatService", () => {
     expect(result).toMatchObject({
       id: "conversa-nova",
       conversationId: "conversa-nova",
+      empresaId: "empresa-1",
       message: "Há três ordens abertas.",
       status: "answered",
       intent: "data_question",
@@ -191,6 +210,61 @@ describe("ChatService", () => {
     ).rejects.toMatchObject({
       statusCode: 403,
       errorCode: "FORBIDDEN",
+    });
+  });
+
+  it("impede usuário vinculado de selecionar outra empresa", async () => {
+    const { service } = createService(new FakeRepository());
+
+    await expect(
+      service.chat({
+        actor,
+        empresaId: "empresa-2",
+        message: "Consulte os ativos.",
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 403,
+      errorCode: "FORBIDDEN",
+      message: "Você não possui acesso à empresa selecionada.",
+    });
+  });
+
+  it("permite que ADMIN global selecione uma empresa ativa", async () => {
+    const repository = new FakeRepository();
+    const { service, orchestrator } = createService(
+      repository,
+      new FakeOrchestrator(),
+      new FakeCompanyRepository({ id: "empresa-2", ativa: true }),
+    );
+
+    const result = await service.chat({
+      actor: { ...actor, perfil: "ADMIN", empresaId: null },
+      empresaId: "empresa-2",
+      message: "Consulte os ativos.",
+    });
+
+    expect(orchestrator.receivedInput).toMatchObject({ empresaId: "empresa-2" });
+    expect(repository.saved).toMatchObject({ empresaId: "empresa-2" });
+    expect(result.empresaId).toBe("empresa-2");
+  });
+
+  it("rejeita empresa inexistente ou inativa para ADMIN global", async () => {
+    const { service } = createService(
+      new FakeRepository(),
+      new FakeOrchestrator(),
+      new FakeCompanyRepository(null),
+    );
+
+    await expect(
+      service.chat({
+        actor: { ...actor, perfil: "ADMIN", empresaId: null },
+        empresaId: "empresa-invalida",
+        message: "Consulte os ativos.",
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 404,
+      errorCode: "NOT_FOUND",
+      message: "Empresa não encontrada ou inativa.",
     });
   });
 

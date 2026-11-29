@@ -134,6 +134,7 @@ describe("rotas internas de consulta da IA", () => {
     chatMock.mockResolvedValue({
       id: "conversa-0001",
       conversationId: "conversa-0001",
+      empresaId: "empresa-1",
       message: "Há 2 ativos parados.",
       status: "answered",
       intent: "data_question",
@@ -169,7 +170,10 @@ describe("rotas internas de consulta da IA", () => {
     const response = await api
       .post("/api/ai/chat")
       .set("Authorization", `Bearer ${token("usuario-chat-ok")}`)
-      .send({ message: "Quais ativos estão parados?" });
+      .send({
+        message: "Quais ativos estão parados?",
+        empresaId: "empresa-1",
+      });
 
     expect(response.status).toBe(200);
     expect(chatMock).toHaveBeenCalledWith({
@@ -179,10 +183,12 @@ describe("rotas internas de consulta da IA", () => {
         perfil: "CONSULTA",
       }),
       message: "Quais ativos estão parados?",
+      empresaId: "empresa-1",
     });
     expect(response.body).toMatchObject({
       id: "conversa-0001",
       conversationId: "conversa-0001",
+      empresaId: "empresa-1",
       message: "Há 2 ativos parados.",
       status: "answered",
       intent: "data_question",
@@ -201,6 +207,7 @@ describe("rotas internas de consulta da IA", () => {
     chatMock.mockResolvedValue({
       id: "conversa-existente-123",
       conversationId: "conversa-existente-123",
+      empresaId: "empresa-1",
       message: "O ativo AT-01 está parado desde ontem.",
       status: "clarification",
       intent: "unclear",
