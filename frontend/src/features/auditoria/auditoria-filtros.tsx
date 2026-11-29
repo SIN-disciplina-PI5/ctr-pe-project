@@ -113,17 +113,16 @@ export function AuditoriaFiltros({
   const hasFilters = !!usuarioId || !!entidade || !!acao;
 
   return (
-    <View className="mb-4 rounded-xl border border-border bg-card p-4">
-      <View className="mb-3">
-        <Text className="font-semibold text-foreground">Filtros</Text>
-        <Text className="text-sm text-muted-foreground">
-          A empresa é definida pelo seletor do cabeçalho.
+    <View className="rounded-none border border-zinc-300 bg-white p-5">
+      <View className="mb-4">
+        <Text className="text-lg font-bold uppercase tracking-wide text-zinc-950">
+          Filtros
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-3">
-        <View className="min-w-[180px] flex-1">
-          <Text className="mb-1 text-xs text-muted-foreground">
+      <View className="flex-row flex-wrap gap-4">
+        <View className="min-w-[200px] flex-1">
+          <Text className="mb-1.5 text-sm font-bold text-zinc-900">
             Usuário
           </Text>
 
@@ -138,9 +137,9 @@ export function AuditoriaFiltros({
             }
             disabled={isLoadingUsuarios}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="h-12 w-full rounded-none border-zinc-300 bg-white px-3.5">
               <SelectValue
-                className="flex-1"
+                className="flex-1 text-base font-medium text-zinc-950"
                 placeholder={
                   isLoadingUsuarios
                     ? "Carregando usuários..."
@@ -149,15 +148,18 @@ export function AuditoriaFiltros({
               />
             </SelectTrigger>
 
-            <SelectContent insets={contentInsets}>
+            <SelectContent insets={contentInsets} className="rounded-none border-zinc-300">
               <SelectGroup>
-                <SelectLabel>Usuários</SelectLabel>
+                <SelectLabel className="text-sm font-bold text-zinc-700">
+                  Usuários
+                </SelectLabel>
 
                 {usuarioOptions.map((option) => (
                   <SelectItem
                     key={option.value}
                     label={option.label}
                     value={option.value}
+                    className="py-2.5 text-base"
                   >
                     {option.label}
                   </SelectItem>
@@ -167,8 +169,8 @@ export function AuditoriaFiltros({
           </Select>
         </View>
 
-        <View className="min-w-[180px] flex-1">
-          <Text className="mb-1 text-xs text-muted-foreground">
+        <View className="min-w-[200px] flex-1">
+          <Text className="mb-1.5 text-sm font-bold text-zinc-900">
             Entidade
           </Text>
 
@@ -182,22 +184,25 @@ export function AuditoriaFiltros({
               )
             }
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="h-12 w-full rounded-none border-zinc-300 bg-white px-3.5">
               <SelectValue
-                className="flex-1"
+                className="flex-1 text-base font-medium text-zinc-950"
                 placeholder="Todas as entidades"
               />
             </SelectTrigger>
 
-            <SelectContent insets={contentInsets}>
+            <SelectContent insets={contentInsets} className="rounded-none border-zinc-300">
               <SelectGroup>
-                <SelectLabel>Entidades</SelectLabel>
+                <SelectLabel className="text-sm font-bold text-zinc-700">
+                  Entidades
+                </SelectLabel>
 
                 {ENTIDADE_OPTIONS.map((option) => (
                   <SelectItem
                     key={option.value}
                     label={option.label}
                     value={option.value}
+                    className="py-2.5 text-base"
                   >
                     {option.label}
                   </SelectItem>
@@ -207,8 +212,8 @@ export function AuditoriaFiltros({
           </Select>
         </View>
 
-        <View className="min-w-[180px] flex-1">
-          <Text className="mb-1 text-xs text-muted-foreground">
+        <View className="min-w-[200px] flex-1">
+          <Text className="mb-1.5 text-sm font-bold text-zinc-900">
             Ação
           </Text>
 
@@ -218,26 +223,29 @@ export function AuditoriaFiltros({
               onAcaoChange(
                 option?.value === ALL_VALUE
                   ? undefined
-                  : option?.value as TipoAcaoAuditoria,
+                  : (option?.value as TipoAcaoAuditoria),
               )
             }
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="h-12 w-full rounded-none border-zinc-300 bg-white px-3.5">
               <SelectValue
-                className="flex-1"
+                className="flex-1 text-base font-medium text-zinc-950"
                 placeholder="Todas as ações"
               />
             </SelectTrigger>
 
-            <SelectContent insets={contentInsets}>
+            <SelectContent insets={contentInsets} className="rounded-none border-zinc-300">
               <SelectGroup>
-                <SelectLabel>Ações</SelectLabel>
+                <SelectLabel className="text-sm font-bold text-zinc-700">
+                  Ações
+                </SelectLabel>
 
                 {ACAO_OPTIONS.map((option) => (
                   <SelectItem
                     key={option.value}
                     label={option.label}
                     value={option.value}
+                    className="py-2.5 text-base"
                   >
                     {option.label}
                   </SelectItem>
@@ -251,11 +259,13 @@ export function AuditoriaFiltros({
       <View className="mt-4 flex-row justify-end">
         <Button
           variant="outline"
-          size="sm"
           disabled={!hasFilters}
           onPress={onClear}
+          className="h-11 rounded-none border-zinc-300 bg-white px-5 hover:bg-zinc-100"
         >
-          <Text>Limpar filtros</Text>
+          <Text className="text-sm font-bold uppercase tracking-wider text-zinc-950">
+            Limpar filtros
+          </Text>
         </Button>
       </View>
     </View>

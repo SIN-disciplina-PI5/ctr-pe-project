@@ -1,29 +1,40 @@
-const PALETA = ["#F26A21", "#FFB020", "#10B981", "#71717A", "#8B5CF6", "#0EA5E9"];
-
-function normalizar(texto: string) {
-  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
-// Cores com significado: verde = bom, âmbar = atenção, tons escuros = crítico.
-const REGRAS: { contem: string; cor: string }[] = [
-  { contem: "disponivel", cor: "#10B981" },
-  { contem: "em uso", cor: "#F26A21" },
-  { contem: "manutencao", cor: "#FFB020" },
-  { contem: "parado", cor: "#71717A" },
-  { contem: "aguardando", cor: "#8B5CF6" },
-  { contem: "baixa", cor: "#10B981" },
-  { contem: "media", cor: "#FFB020" },
-  { contem: "alta", cor: "#F26A21" },
-  { contem: "critica", cor: "#9A3412" },
-  { contem: "urgente", cor: "#9A3412" },
-  { contem: "preventiva", cor: "#10B981" },
-  { contem: "corretiva", cor: "#FFB020" },
-  { contem: "preditiva", cor: "#F26A21" },
+const PALETA_CONTRASTE = [
+  "#d65a15", // Laranja institucional (brand)
+  "#18181B", // Preto carvão (zinc-900)
+  "#64748B", // Ardósia médio (slate-500)
+  "#9A3412", // Cobre/terracota escuro (orange-800)
+  "#A1A1AA", // Cinza claro (zinc-400)
+  "#334155", // Ardósia escuro (slate-700)
 ];
 
-// Devolve a cor do rótulo. Se não houver regra, usa a paleta pela posição.
-export function corDoRotulo(rotulo: string, indice: number): string {
-  const normal = normalizar(rotulo);
-  const regra = REGRAS.find((item) => normal.includes(item.contem));
-  return regra?.cor ?? PALETA[indice % PALETA.length];
+const CORES_POR_ROTULO: Record<string, string> = {
+  // Status de ativos — variação clara entre os estados
+  "Em uso": "#d65a15",        // Laranja queimado (brand)
+  Disponivel: "#15803D",      // Verde escuro
+  Disponível: "#15803D",      // Verde escuro
+  Parado: "#B91C1C",          // Vermelho escuro
+  "Aguardando peca": "#1D4ED8", // Azul fechado
+  "Aguardando peça": "#1D4ED8", // Azul fechado
+  Desativado: "#475569",      // Ardósia/grafite
+
+  // Tipos de O.S.
+  Corretiva: "#d65a15",
+  Preventiva: "#18181B",
+  Inspecao: "#64748B",
+  Inspeção: "#64748B",
+
+  // Criticidade e Prioridade
+  Critica: "#991B1B",
+  Crítica: "#991B1B",
+  Alta: "#d65a15",
+  Media: "#475569",
+  Média: "#475569",
+  Baixa: "#94A3B8",
+};
+
+export function corDoRotulo(rotulo: string, indice = 0): string {
+  return (
+    CORES_POR_ROTULO[rotulo] ??
+    PALETA_CONTRASTE[indice % PALETA_CONTRASTE.length]
+  );
 }

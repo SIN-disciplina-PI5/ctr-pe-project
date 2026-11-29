@@ -1,8 +1,7 @@
 import React from "react";
-import { View, Alert } from "react-native";
+import { View, Alert, Pressable, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { useEmpresa } from "@/features/empresas/empresas.hooks";
@@ -13,6 +12,17 @@ import {
 } from "@/infrastructure/storage/token-storage";
 import { useAuthStore } from "@/store/auth-store";
 import { useEmpresaStore } from "@/store/empresa-store";
+
+function LinhaPerfil({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="flex-row items-center justify-between gap-3 py-2">
+      <Text className="text-base font-normal text-zinc-700">{label}</Text>
+      <Text className="flex-1 text-right text-base font-semibold text-zinc-950">
+        {value}
+      </Text>
+    </View>
+  );
+}
 
 export default function PerfilScreen() {
   const router = useRouter();
@@ -30,7 +40,10 @@ export default function PerfilScreen() {
         await authService.logout(refreshToken);
       }
     } catch {
-      Alert.alert("Aviso", "A sessão local será encerrada mesmo sem resposta do servidor.");
+      Alert.alert(
+        "Aviso",
+        "A sessão local será encerrada mesmo sem resposta do servidor.",
+      );
     } finally {
       await clearSession();
       clearAuth();
@@ -48,82 +61,85 @@ export default function PerfilScreen() {
         .join("")
     : "??";
 
-  return (
-    <View className="flex-1 bg-background px-6 justify-center items-center">
-      <View className="w-full max-w-sm">
-        <Card className="border border-border/40 bg-card shadow-lg shadow-black/5 rounded-2xl">
-          <CardHeader className="pt-6 pb-2">
-            <CardTitle className="text-center text-lg font-semibold tracking-tight text-foreground">
-              Meu Perfil
-            </CardTitle>
-          </CardHeader>
+  const nomeEmpresa = user?.empresaId
+    ? (empresa?.nome ?? "Carregando...")
+    : "ADMIN GLOBAL";
 
-          <CardContent className="gap-6 p-6">
-            <View className="items-center pb-5 border-b border-border/60 gap-2">
-              <View className="h-20 w-20 rounded-full bg-muted/80 justify-center items-center mb-1 border border-border/20 shadow-sm">
-                <Text className="text-2xl font-bold tracking-wider text-muted-foreground">
+  return (
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="min-h-full w-full"
+    >
+      <View className="w-full flex-1">
+        <View className="gap-1.5 rounded-none border-b border-zinc-300 border-t-[3px] border-t-brand bg-white px-6 py-5">
+          <Text className="text-xs font-bold uppercase tracking-wider text-zinc-700">
+            Conta e sessão
+          </Text>
+          <Text className="text-2xl font-bold uppercase tracking-wide text-zinc-950">
+            Meu Perfil
+          </Text>
+          <Text className="text-sm font-normal text-zinc-700">
+            Informações da sua conta e opções de acesso no sistema.
+          </Text>
+        </View>
+
+        <View className="w-full max-w-2xl gap-4 px-5 py-5 md:px-6 lg:gap-5">
+          <Card className="rounded-none border border-zinc-300 bg-white py-5">
+            <CardContent className="flex-row items-center gap-4 px-6">
+              <View className="h-16 w-16 shrink-0 items-center justify-center rounded-none bg-brand">
+                <Text className="text-xl font-bold tracking-wider text-white">
                   {initials}
                 </Text>
               </View>
-              <Text className="text-xl font-bold tracking-tight text-foreground">
-                {user?.nome ?? "Usuario"}
-              </Text>
-              <Text className="text-xs font-medium text-muted-foreground/80 uppercase tracking-widest bg-muted/50 px-2.5 py-1 rounded-full overflow-hidden">
-                {user?.perfil ?? "SEM PERFIL"}
-              </Text>
-            </View>
 
-            <View className="gap-3.5 px-1">
-              <View className="flex-row justify-between items-center">
-                <Text className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  E-mail
+              <View className="flex-1 gap-1">
+                <Text className="text-xl font-bold text-zinc-950">
+                  {user?.nome ?? "Usuário"}
                 </Text>
-                <Text className="text-sm font-medium text-foreground/90">
-                  {user?.email ?? "-"}
+                <Text className="text-xs font-bold uppercase tracking-wider text-zinc-700">
+                  {user?.perfil ?? "SEM PERFIL"}
                 </Text>
               </View>
+            </CardContent>
+          </Card>
 
-              <View className="flex-row justify-between items-center">
-                <Text className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Empresa
-                </Text>
-                <Text className="text-sm font-medium text-foreground/90">
-                  {user?.empresaId ? (empresa?.nome ?? "Carregando...") : "ADMIN GLOBAL"}
-                </Text>
-              </View>
+          <Card className="rounded-none border border-zinc-300 bg-white py-5">
+            <CardHeader className="px-6">
+              <CardTitle className="text-lg font-bold uppercase tracking-wide text-zinc-950">
+                Dados da conta
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="px-6">
+              <LinhaPerfil label="E-mail" value={user?.email ?? "—"} />
+              <LinhaPerfil label="Empresa" value={nomeEmpresa} />
+              <LinhaPerfil
+                label="Status"
+                value={user?.ativo ? "ATIVO" : "INATIVO"}
+              />
+            </CardContent>
+          </Card>
 
-              <View className="flex-row justify-between items-center">
-                <Text className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Status
-                </Text>
-                <Text className="text-sm font-medium text-foreground/90">
-                  {user?.ativo ? "ATIVO" : "INATIVO"}
-                </Text>
-              </View>
-            </View>
-
-            <Button
-              variant="outline"
-              className="w-full h-12 rounded-xl"
+          <View className="flex-row flex-wrap items-center justify-between gap-3 pt-1">
+            <Pressable
               onPress={() => router.push("/sobre")}
+              className="rounded-none border border-zinc-300 bg-white px-5 py-3 hover:bg-zinc-100 active:bg-zinc-200"
             >
-              <Text className="font-semibold text-sm tracking-wide">
+              <Text className="text-sm font-bold uppercase tracking-wider text-zinc-950">
                 Sobre o Projeto
               </Text>
-            </Button>
+            </Pressable>
 
-            <Button
-              variant="destructive"
-              className="w-full mt-2 h-12 rounded-xl active:opacity-90 shadow-sm"
+            <Pressable
               onPress={handleLogout}
+              className="rounded-none border border-red-700 bg-red-600 px-5 py-3 hover:bg-red-700 active:bg-red-800"
             >
-              <Text className="text-destructive-foreground font-semibold text-sm tracking-wide">
+              <Text className="text-sm font-bold uppercase tracking-wider text-white">
                 Sair do Sistema
               </Text>
-            </Button>
-          </CardContent>
-        </Card>
+            </Pressable>
+          </View>
+        </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }

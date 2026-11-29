@@ -1,7 +1,6 @@
 import { Pressable, View } from "react-native";
-import { ArrowUpRight, type LucideIcon } from "lucide-react-native";
+import { type LucideIcon } from "lucide-react-native";
 
-import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
@@ -11,63 +10,68 @@ type StatCardProps = {
   hint?: string;
   icon?: LucideIcon;
   alerta?: boolean;
+  corAlerta?: "vermelho" | "laranja";
   onPress?: () => void;
+  className?: string;
 };
 
-// Cartão de indicador: número grande, ícone em destaque e atalho opcional.
 export function StatCard({
   label,
   value,
   hint,
-  icon,
   alerta = false,
+  corAlerta = "vermelho",
   onPress,
+  className,
 }: StatCardProps) {
+  const isVermelho = alerta && corAlerta === "vermelho";
+  const isLaranja = alerta && corAlerta === "laranja";
+
+  const fundoCard = isVermelho
+    ? "border-red-300 bg-red-50"
+    : isLaranja
+      ? "border-orange-300 bg-orange-50"
+      : "border-zinc-300 bg-white";
+
+  const corValor = isVermelho
+    ? "text-red-700"
+    : isLaranja
+      ? "text-[#d65a15]"
+      : "text-zinc-950";
+
   const conteudo = (
     <View
       className={cn(
-        "min-h-[132px] justify-between rounded-2xl border bg-card p-5",
-        alerta ? "border-brand/50" : "border-border",
+        "min-h-[108px] items-center justify-center rounded-none border px-4 py-4",
+        fundoCard,
+        className,
       )}
     >
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="flex-1 flex-row items-center gap-2.5">
-          {icon ? (
-            <View
-              className={cn(
-                "h-8 w-8 items-center justify-center rounded-lg",
-                alerta ? "bg-brand" : "bg-accent",
-              )}
-            >
-              <Icon
-                as={icon}
-                size={16}
-                className={alerta ? "text-brand-foreground" : "text-accent-foreground"}
-              />
-            </View>
-          ) : null}
-          <Text numberOfLines={1} className="flex-1 text-sm font-medium text-muted-foreground">
-            {label}
-          </Text>
-        </View>
-        {onPress ? (
-          <Icon as={ArrowUpRight} size={16} className="text-muted-foreground" />
-        ) : null}
-      </View>
+      <Text className={cn("text-3xl font-black tracking-tight", corValor)}>
+        {value}
+      </Text>
 
-      <View>
-        <Text className="text-4xl font-bold tracking-tight text-foreground">{value}</Text>
-        {hint ? <Text className="mt-1 text-xs text-muted-foreground">{hint}</Text> : null}
-      </View>
+      <View className="my-2.5 h-px w-full bg-zinc-200" />
+
+      <Text
+        numberOfLines={1}
+        className="text-center text-sm font-extrabold uppercase tracking-wide text-zinc-900"
+      >
+        {label}
+      </Text>
+
+      {hint ? (
+        <Text className="mt-1 text-xs font-medium text-zinc-600">{hint}</Text>
+      ) : null}
     </View>
   );
 
   if (!onPress) {
-    return <View className="min-w-[46%] flex-1">{conteudo}</View>;
+    return <View className="min-w-[165px] flex-1">{conteudo}</View>;
   }
 
   return (
-    <Pressable className="min-w-[46%] flex-1" onPress={onPress}>
+    <Pressable className="min-w-[165px] flex-1" onPress={onPress}>
       {conteudo}
     </Pressable>
   );

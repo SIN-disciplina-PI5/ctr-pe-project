@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
-import { FileDown } from "lucide-react-native";
+import { FileDown, RefreshCw } from "lucide-react-native";
 
 import { PermissionRoute } from "@/components/domain/permission-gate";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { RelatorioCard } from "@/features/relatorios/relatorio-card";
 import { RelatorioForm } from "@/features/relatorios/relatorio-form";
@@ -41,28 +42,35 @@ function RelatoriosContent() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="mx-auto w-full max-w-4xl gap-4 p-4 pb-8"
+      contentContainerClassName="min-h-full w-full"
     >
-      <View>
-        <Text className="text-2xl font-bold text-foreground">Relatórios</Text>
-        <Text className="mt-1 text-sm text-muted-foreground">
-          Solicite relatórios em PDF com os dados da operação e baixe quando
-          estiverem prontos.
-        </Text>
-      </View>
+      <View className="w-full flex-1">
+        <View className="min-h-[84px] justify-center rounded-none border-b border-zinc-300 border-t-[3px] border-t-brand bg-white px-6 py-4">
+          <Text className="text-2xl font-bold uppercase tracking-wide text-zinc-950">
+            Relatórios
+          </Text>
+          <Text className="mt-1 text-sm font-normal text-zinc-700">
+            Solicite PDFs da operação e baixe quando estiverem prontos.
+          </Text>
+        </View>
 
-      {empresaId ? (
-        <>
-          <RelatorioForm />
-          <RelatoriosLista />
-        </>
-      ) : (
-        <EmptyState
-          icon={FileDown}
-          title="Relatórios indisponíveis para este usuário"
-          description="Os relatórios são gerados para a empresa vinculada ao seu usuário. Entre com um usuário de empresa para solicitá-los."
-        />
-      )}
+        <View className="w-full flex-1 gap-4 px-5 py-5 md:px-6 lg:gap-5">
+          {empresaId ? (
+            <>
+              <RelatorioForm />
+              <RelatoriosLista />
+            </>
+          ) : (
+            <View className="rounded-none border border-zinc-300 bg-white p-8">
+              <EmptyState
+                icon={FileDown}
+                title="Relatórios indisponíveis para este usuário"
+                description="Entre com um usuário vinculado a uma empresa para solicitar relatórios."
+              />
+            </View>
+          )}
+        </View>
+      </View>
     </ScrollView>
   );
 }
@@ -97,27 +105,33 @@ function RelatoriosLista() {
   }
 
   return (
-    <View className="gap-3">
-      <View className="flex-row flex-wrap items-center justify-between gap-2">
-        <Text className="text-lg font-semibold text-foreground">Meus relatórios</Text>
+    <View className="gap-4 rounded-none border border-zinc-300 bg-white p-6">
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
+        <Text className="text-lg font-bold uppercase tracking-wide text-zinc-950">
+          Meus relatórios
+        </Text>
+
         <View className="flex-row items-center gap-3">
           {lista.data?.hasActiveJobs ? (
             <View className="flex-row items-center gap-2" accessibilityLiveRegion="polite">
-              <ActivityIndicator size="small" />
-              <Text className="text-xs text-muted-foreground">
-                Atualizando a cada {REPORT_POLLING_MS / 1000} s
+              <ActivityIndicator size="small" color="#d65a15" />
+              <Text className="text-xs font-normal text-zinc-700">
+                Atualiza a cada {REPORT_POLLING_MS / 1000}s
               </Text>
             </View>
           ) : null}
-          <Button
-            variant="ghost"
-            size="sm"
+
+          <Pressable
             onPress={() => lista.refetch()}
             disabled={lista.isFetching}
             accessibilityLabel="Atualizar lista de relatórios"
+            className="flex-row items-center gap-2 rounded-none border border-zinc-300 bg-white px-4 py-2 hover:bg-zinc-100 active:bg-zinc-200 disabled:opacity-50"
           >
-            <Text>Atualizar</Text>
-          </Button>
+            <Icon as={RefreshCw} size={16} className="text-zinc-950" />
+            <Text className="text-xs font-bold uppercase tracking-wider text-zinc-950">
+              Atualizar
+            </Text>
+          </Pressable>
         </View>
       </View>
 
@@ -131,13 +145,17 @@ function RelatoriosLista() {
               accessibilityRole="button"
               accessibilityState={{ selected: selecionado }}
               className={cn(
-                "rounded-full px-3 py-1",
-                selecionado ? "bg-primary" : "border border-border bg-background",
+                "rounded-none border px-4 py-2",
+                selecionado
+                  ? "border-brand bg-brand"
+                  : "border-zinc-300 bg-white hover:bg-zinc-100 active:bg-zinc-200",
               )}
             >
               <Text
-                variant="small"
-                className={selecionado ? "text-primary-foreground" : "text-foreground"}
+                className={cn(
+                  "text-xs font-bold uppercase tracking-wider",
+                  selecionado ? "text-white" : "text-zinc-900",
+                )}
               >
                 {FILTRO_LABEL[filtro]}
               </Text>
@@ -147,15 +165,17 @@ function RelatoriosLista() {
       </View>
 
       {lista.isLoading ? (
-        <View className="items-center gap-3 py-8">
-          <ActivityIndicator />
-          <Text className="text-muted-foreground">Carregando relatórios...</Text>
+        <View className="items-center gap-3 py-10">
+          <ActivityIndicator color="#d65a15" />
+          <Text className="text-sm font-medium text-zinc-700">
+            Carregando relatórios...
+          </Text>
         </View>
       ) : null}
 
       {lista.isError ? (
-        <View className="items-center gap-3 py-8">
-          <Text className="text-center text-destructive">
+        <View className="items-center gap-3 rounded-none border border-red-300 bg-red-50 p-6">
+          <Text className="text-center text-sm font-bold text-red-700">
             {apiErrorMessage(lista.error, "Não foi possível carregar os relatórios.")}
           </Text>
           <Button variant="outline" onPress={() => lista.refetch()}>
@@ -167,17 +187,19 @@ function RelatoriosLista() {
       {lista.data && !lista.isError ? (
         <>
           {lista.data.items.length === 0 ? (
-            <EmptyState
-              icon={FileDown}
-              title="Nenhum relatório encontrado"
-              description={
-                status === "all"
-                  ? "Use o formulário acima para solicitar o primeiro relatório."
-                  : "Não há relatórios com este status."
-              }
-            />
+            <View className="rounded-none border border-zinc-300 bg-zinc-50 py-8">
+              <EmptyState
+                icon={FileDown}
+                title="Nenhum relatório encontrado"
+                description={
+                  status === "all"
+                    ? "Use o formulário acima para solicitar o primeiro relatório."
+                    : "Não há relatórios com este status."
+                }
+              />
+            </View>
           ) : (
-            <View>
+            <View className="gap-3">
               {lista.data.items.map((job) => (
                 <RelatorioCard
                   key={job.id}
@@ -190,7 +212,7 @@ function RelatoriosLista() {
           )}
 
           {totalPages > 1 ? (
-            <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center justify-between pt-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -199,7 +221,7 @@ function RelatoriosLista() {
               >
                 <Text>Anterior</Text>
               </Button>
-              <Text className="text-sm text-muted-foreground">
+              <Text className="text-sm font-semibold text-zinc-700">
                 Página {page} de {totalPages}
               </Text>
               <Button
