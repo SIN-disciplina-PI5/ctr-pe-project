@@ -6,7 +6,10 @@ import {
   type OrchestratorIntent,
 } from "./orchestrator.js";
 import { ORCHESTRATOR_SYSTEM_PROMPT } from "./orchestrator-prompts.config.js";
-import { classifyRestrictedRequest } from "./orchestrator-policy.js";
+import {
+  classifyDeterministicRequest,
+  classifyRestrictedRequest,
+} from "./orchestrator-policy.js";
 
 export interface ConversationTurn {
   readonly role: "user" | "assistant";
@@ -40,6 +43,17 @@ function metricsOf(result: {
   };
 }
 
+function deterministicMetrics(model: string): GenerationMetrics {
+  return {
+    provider: "policy",
+    model,
+    latencyMs: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    totalTokens: 0,
+  };
+}
+
 export class OrchestratorClassifierService {
   constructor(private readonly provider: LlmProvider) {}
 
@@ -50,14 +64,15 @@ export class OrchestratorClassifierService {
     if (restricted) {
       return {
         ...restricted,
-        metrics: {
-          provider: "policy",
-          model: "deterministic-guard",
-          latencyMs: 0,
-          inputTokens: 0,
-          outputTokens: 0,
-          totalTokens: 0,
-        },
+        metrics: deterministicMetrics("deterministic-guard"),
+      };
+    }
+
+    const deterministic = classifyDeterministicRequest(input.message);
+    if (deterministic) {
+      return {
+        ...deterministic,
+        metrics: deterministicMetrics("deterministic-router"),
       };
     }
 

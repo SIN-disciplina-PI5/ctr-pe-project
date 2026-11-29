@@ -171,7 +171,7 @@ describe("OrchestratorClassifierService", () => {
     const classifier = new OrchestratorClassifierService(fake.provider);
 
     const classification = await classifier.classify({
-      message: "Gere um relatório.",
+      message: "E as do mês passado?",
     });
 
     const request = fake.getReceivedRequest();
@@ -186,6 +186,69 @@ describe("OrchestratorClassifierService", () => {
       outputTokens: null,
       totalTokens: null,
     });
+  });
+
+  it("encaminha pergunta de dados explícita sem consultar o provider", async () => {
+    const fake = createFakeProvider({
+      intent: "out_of_domain",
+      contextualizedQuestion: null,
+      clarification: null,
+      refusalReason: "Resposta que não deve ser usada.",
+    });
+    const classifier = new OrchestratorClassifierService(fake.provider);
+
+    const classification = await classifier.classify({
+      message: "Liste até cinco ativos desta empresa.",
+    });
+
+    expect(classification).toMatchObject({
+      intent: "data_question",
+      contextualizedQuestion: "Liste até cinco ativos desta empresa.",
+      metrics: {
+        provider: "policy",
+        model: "deterministic-router",
+      },
+    });
+    expect(fake.getReceivedRequest()).toBeUndefined();
+  });
+
+  it("encaminha somente pedidos explícitos de relatório ao fluxo de relatório", async () => {
+    const fake = createFakeProvider({
+      intent: "out_of_domain",
+      contextualizedQuestion: null,
+      clarification: null,
+      refusalReason: "Resposta que não deve ser usada.",
+    });
+    const classifier = new OrchestratorClassifierService(fake.provider);
+
+    const report = await classifier.classify({
+      message: "Gere um relatório mensal de manutenção.",
+    });
+    const grouping = await classifier.classify({
+      message: "Agrupe as ordens de serviço abertas por status.",
+    });
+
+    expect(report.intent).toBe("report_request");
+    expect(grouping.intent).toBe("data_question");
+    expect(fake.getReceivedRequest()).toBeUndefined();
+  });
+
+  it("responde apresentação do assistente sem consultar o provider", async () => {
+    const fake = createFakeProvider({
+      intent: "out_of_domain",
+      contextualizedQuestion: null,
+      clarification: null,
+      refusalReason: "Resposta que não deve ser usada.",
+    });
+    const classifier = new OrchestratorClassifierService(fake.provider);
+
+    const classification = await classifier.classify({
+      message: "Olá. Explique brevemente o que você consegue fazer.",
+    });
+
+    expect(classification.intent).toBe("unclear");
+    expect(classification.clarification).toContain("Posso consultar ativos");
+    expect(fake.getReceivedRequest()).toBeUndefined();
   });
 
   it("considera somente os últimos dez turnos do histórico", async () => {

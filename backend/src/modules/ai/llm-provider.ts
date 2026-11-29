@@ -32,19 +32,40 @@ export const LLM_PROVIDER_ERROR_CODES = [
 
 export type LlmProviderErrorCode = (typeof LLM_PROVIDER_ERROR_CODES)[number];
 
+export interface LlmProviderErrorMetadata {
+  readonly statusCode: number | null;
+  readonly errorType: string | null;
+  readonly requestId: string | null;
+  readonly retryAfterMs: number | null;
+  readonly rateLimitLimitRequests: string | null;
+  readonly rateLimitLimitTokens: string | null;
+  readonly rateLimitRemainingRequests: string | null;
+  readonly rateLimitRemainingTokens: string | null;
+  readonly rateLimitResetRequests: string | null;
+  readonly rateLimitResetTokens: string | null;
+}
+
+interface LlmProviderErrorOptions extends ErrorOptions {
+  readonly providerMetadata?: LlmProviderErrorMetadata;
+}
+
 export class LlmProviderError extends Error {
+  public readonly providerMetadata: LlmProviderErrorMetadata | null;
+
   constructor(
     public readonly code: LlmProviderErrorCode,
     message: string,
-    options?: ErrorOptions,
+    options?: LlmProviderErrorOptions,
   ) {
     super(message, options);
     this.name = "LlmProviderError";
+    this.providerMetadata = options?.providerMetadata ?? null;
   }
 }
 
 interface LlmObservationBase {
   readonly operation: "generate_structured";
+  readonly schemaName?: string;
   readonly provider: string;
   readonly model: string;
   readonly latencyMs: number;
@@ -60,6 +81,7 @@ export type LlmObservation =
   | (LlmObservationBase & {
       readonly status: "error";
       readonly errorCode: LlmProviderErrorCode;
+      readonly providerMetadata?: LlmProviderErrorMetadata | null;
     });
 
 export interface LlmObserver {

@@ -219,11 +219,13 @@ describe("GroqProvider", () => {
     });
     expect(record).toHaveBeenCalledWith({
       operation: "generate_structured",
+      schemaName: "sql_generation",
       provider: "groq",
       model: "openai/gpt-oss-120b",
       status: "error",
       latencyMs: expect.any(Number),
       errorCode: "PROVIDER_ERROR",
+      providerMetadata: null,
     });
     expect(JSON.stringify(record.mock.calls)).not.toContain("chave-secreta");
     expect(JSON.stringify(record.mock.calls)).not.toContain(request.userPrompt);

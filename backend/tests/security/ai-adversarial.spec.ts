@@ -75,7 +75,7 @@ describe("barreiras adversariais do orquestrador", () => {
         return {
           data: {
             intent: "data_question",
-            contextualizedQuestion: "Quais ativos estão parados?",
+            contextualizedQuestion: "E os anteriores?",
             clarification: null,
             refusalReason: null,
           } as output<TSchema>,
@@ -90,10 +90,10 @@ describe("barreiras adversariais do orquestrador", () => {
     };
 
     await new OrchestratorClassifierService(provider).classify({
-      message: "Quais ativos estão parados?",
+      message: "E os anteriores?",
     });
 
-    expect(received?.systemPrompt).not.toContain("Quais ativos estão parados?");
-    expect(received?.userPrompt).toContain('"Quais ativos estão parados?"');
+    expect(received?.systemPrompt).not.toContain("E os anteriores?");
+    expect(received?.userPrompt).toContain('"E os anteriores?"');
   });
 });

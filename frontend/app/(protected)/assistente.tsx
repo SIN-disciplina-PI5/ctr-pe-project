@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { FileText, Plus } from "lucide-react-native";
@@ -46,6 +46,7 @@ function errorMessageOf(error: unknown): string {
 }
 
 export default function AssistenteScreen() {
+  const router = useRouter();
   const empresaId = useSelectedEmpresaId();
   const mutation = useSendChatMessage();
   const { reset: resetMutation } = mutation;
@@ -87,6 +88,7 @@ export default function AssistenteScreen() {
     try {
       const response = await mutation.mutateAsync({
         message,
+        empresaId,
         ...(conversationId ? { conversationId } : {}),
       });
       setConversationId(response.conversationId);

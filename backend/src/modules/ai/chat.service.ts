@@ -16,12 +16,18 @@ import type {
 export interface ChatInput {
   readonly actor: AuthUser;
   readonly message: string;
+  readonly empresaId?: string;
   readonly conversationId?: string;
+}
+
+export interface ChatCompanyRepositoryPort {
+  findById(id: string): Promise<{ id: string; ativa: boolean } | null>;
 }
 
 export interface ChatResult {
   readonly id: string;
   readonly conversationId: string;
+  readonly empresaId: string;
   readonly message: string;
   readonly status: OrchestratorResult["status"];
   readonly intent: OrchestratorResult["intent"];
@@ -63,11 +69,12 @@ export class ChatService {
   constructor(
     private readonly repository: ConversationRepositoryPort,
     private readonly orchestrator: OrchestratorService,
+    private readonly companyRepository: ChatCompanyRepositoryPort,
   ) {}
 
   async chat(input: ChatInput): Promise<ChatResult> {
     const startedAt = performance.now();
-    const scope = this.resolveScope(input.actor);
+    const scope = await this.resolveScope(input.actor, input.empresaId);
     const conversation = await this.loadConversation(
       input.conversationId,
       scope,
@@ -92,6 +99,7 @@ export class ChatService {
     return {
       id: conversationId,
       conversationId,
+      empresaId: scope.empresaId,
       message: assistantMessage,
       status: orchestration.status,
       intent: orchestration.intent,
@@ -100,9 +108,29 @@ export class ChatService {
     };
   }
 
-  private resolveScope(actor: AuthUser): ConversationScope {
-    const empresaId = actor.empresaId?.trim();
-    if (!empresaId) {
+  private async resolveScope(
+    actor: AuthUser,
+    requestedEmpresaId?: string,
+  ): Promise<ConversationScope> {
+    const actorEmpresaId = actor.empresaId?.trim();
+    const selectedEmpresaId = requestedEmpresaId?.trim();
+
+    if (actorEmpresaId) {
+      if (selectedEmpresaId && selectedEmpresaId !== actorEmpresaId) {
+        throw new AppError({
+          message: "Você não possui acesso à empresa selecionada.",
+          statusCode: 403,
+          errorCode: ErrorCode.FORBIDDEN,
+        });
+      }
+
+      return {
+        empresaId: actorEmpresaId,
+        usuarioId: actor.id,
+      };
+    }
+
+    if (actor.perfil !== "ADMIN" || !selectedEmpresaId) {
       throw new AppError({
         message: "É necessário selecionar uma empresa para usar o assistente.",
         statusCode: 403,
@@ -110,8 +138,17 @@ export class ChatService {
       });
     }
 
+    const selectedCompany = await this.companyRepository.findById(selectedEmpresaId);
+    if (!selectedCompany?.ativa) {
+      throw new AppError({
+        message: "Empresa não encontrada ou inativa.",
+        statusCode: 404,
+        errorCode: ErrorCode.NOT_FOUND,
+      });
+    }
+
     return {
-      empresaId,
+      empresaId: selectedCompany.id,
       usuarioId: actor.id,
     };
   }

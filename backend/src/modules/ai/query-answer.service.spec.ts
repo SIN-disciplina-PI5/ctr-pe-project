@@ -81,7 +81,7 @@ describe("QueryAnswerService", () => {
       sources: [
         {
           purpose: "Consultar ativo.",
-          rows: [{ descricao: maliciousValue }],
+          rows: [{ codigo: "AT-001", descricao: maliciousValue }],
         },
       ],
     });
@@ -107,7 +107,19 @@ describe("QueryAnswerService", () => {
     expect(provider.request).toBeNull();
   });
 
-  it("converte falha do provedor em erro seguro", async () => {
+  it("responde resultado escalar sem chamar o provedor", async () => {
+    const provider = new FakeProvider({ answer: "não deveria ser usada" });
+
+    await expect(
+      new QueryAnswerService(provider).answer({
+        question: "Quantos ativos existem?",
+        sources: [{ purpose: "Contar ativos.", rows: [{ total: 17 }] }],
+      }),
+    ).resolves.toEqual({ answer: "Total: 17", metrics: null });
+    expect(provider.request).toBeNull();
+  });
+
+  it("preserva os dados quando o provedor de resposta falha", async () => {
     const provider = new FakeProvider(
       null,
       new LlmProviderError("TIMEOUT", "O provedor excedeu o tempo limite."),
@@ -115,10 +127,9 @@ describe("QueryAnswerService", () => {
 
     await expect(
       new QueryAnswerService(provider).answer(input),
-    ).rejects.toMatchObject({
-      statusCode: 504,
-      message: "O provedor excedeu o tempo limite.",
-      details: { providerErrorCode: "TIMEOUT" },
+    ).resolves.toEqual({
+      answer: "Consulta concluída. Veja os dados encontrados abaixo.",
+      metrics: null,
     });
   });
 });
