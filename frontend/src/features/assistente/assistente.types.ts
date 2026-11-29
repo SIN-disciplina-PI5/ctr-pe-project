@@ -72,6 +72,7 @@ export type GeneratedReport = {
 export type ChatResponse = {
   id: string;
   conversationId: string;
+  empresaId: string;
   message: string;
   status: ChatStatus;
   intent: ChatIntent;
@@ -96,6 +97,7 @@ export type ChatResponse = {
 
 export type SendChatMessageInput = {
   message: string;
+  empresaId: string;
   conversationId?: string;
 };
 

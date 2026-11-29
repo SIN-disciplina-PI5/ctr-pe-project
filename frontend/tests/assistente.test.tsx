@@ -8,7 +8,7 @@ const mockReset = jest.fn();
 const mockPush = jest.fn();
 
 jest.mock("expo-router", () => ({
-  router: { push: mockPush },
+  useRouter: () => ({ push: mockPush }),
 }));
 
 jest.mock("@/hooks/use-selected-empresa", () => ({
@@ -27,6 +27,7 @@ describe("AssistenteScreen", () => {
   const answeredResponse = {
     id: "conversa-1",
     conversationId: "conversa-1",
+    empresaId: "empresa-1",
     message: "Há 3 ordens abertas.",
     status: "answered",
     intent: "data_question",
@@ -59,6 +60,7 @@ describe("AssistenteScreen", () => {
 
     expect(mockMutateAsync).toHaveBeenCalledWith({
       message: "Quantas ordens estão abertas?",
+      empresaId: "empresa-1",
     });
     expect(screen.getByText("Quantas ordens estão abertas?")).toBeTruthy();
 
@@ -85,6 +87,7 @@ describe("AssistenteScreen", () => {
 
     expect(mockMutateAsync).toHaveBeenCalledWith({
       message: "Quais ordens de serviço foram abertas hoje?",
+      empresaId: "empresa-1",
     });
   });
 
@@ -130,6 +133,7 @@ describe("AssistenteScreen", () => {
 
     expect(mockMutateAsync).toHaveBeenLastCalledWith({
       message: "E no mês passado?",
+      empresaId: "empresa-1",
       conversationId: "conversa-1",
     });
     await waitFor(() => {
@@ -141,6 +145,7 @@ describe("AssistenteScreen", () => {
     mockMutateAsync.mockResolvedValue({
       id: "conversa-2",
       conversationId: "conversa-2",
+      empresaId: "empresa-1",
       message: "Não posso alterar ou excluir registros.",
       status: "refused",
       intent: "write_request",
@@ -170,6 +175,7 @@ describe("AssistenteScreen", () => {
     mockMutateAsync.mockResolvedValue({
       id: "conversa-relatorio",
       conversationId: "conversa-relatorio",
+      empresaId: "empresa-1",
       message: 'Relatório "Custos por ativo" gerado com sucesso.',
       status: "report_generated",
       intent: "report_request",
