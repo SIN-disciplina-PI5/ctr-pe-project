@@ -1,4 +1,5 @@
 import {
+  APIError,
   APIConnectionTimeoutError,
   APIUserAbortError,
   Groq,
@@ -10,6 +11,7 @@ import {
   type LlmObserver,
   type LlmProvider,
   type LlmProviderErrorCode,
+  type LlmProviderErrorMetadata,
   type StructuredGenerationRequest,
   type StructuredGenerationResult,
 } from "./llm-provider.js";
@@ -44,6 +46,76 @@ function classifyError(error: unknown): LlmProviderErrorCode {
     return "INVALID_RESPONSE";
   }
   return "PROVIDER_ERROR";
+}
+
+function headerValue(headers: Headers | undefined, name: string): string | null {
+  return headers?.get(name) ?? null;
+}
+
+function retryAfterMs(headers: Headers | undefined): number | null {
+  const millisecondsValue = headerValue(headers, "retry-after-ms");
+  if (millisecondsValue !== null) {
+    const milliseconds = Number(millisecondsValue);
+    if (Number.isFinite(milliseconds) && milliseconds >= 0) return milliseconds;
+  }
+
+  const value = headerValue(headers, "retry-after");
+  if (!value) return null;
+
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
+
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? null : Math.max(0, date - Date.now());
+}
+
+function errorTypeOf(error: APIError): string | null {
+  const body = error.error;
+  if (!body || typeof body !== "object") return error.name || null;
+
+  const directType = (body as Record<string, unknown>)["type"];
+  if (typeof directType === "string") return directType;
+
+  const nestedError = (body as Record<string, unknown>)["error"];
+  if (nestedError && typeof nestedError === "object") {
+    const nestedType = (nestedError as Record<string, unknown>)["type"];
+    if (typeof nestedType === "string") return nestedType;
+  }
+
+  return error.name || null;
+}
+
+function providerMetadataOf(error: unknown): LlmProviderErrorMetadata | null {
+  if (error instanceof LlmProviderError) return error.providerMetadata;
+  if (!(error instanceof APIError)) return null;
+
+  const headers = error.headers;
+  return {
+    statusCode: error.status ?? null,
+    errorType: errorTypeOf(error),
+    requestId:
+      headerValue(headers, "x-request-id") ??
+      headerValue(headers, "request-id"),
+    retryAfterMs: retryAfterMs(headers),
+    rateLimitLimitRequests: headerValue(
+      headers,
+      "x-ratelimit-limit-requests",
+    ),
+    rateLimitLimitTokens: headerValue(headers, "x-ratelimit-limit-tokens"),
+    rateLimitRemainingRequests: headerValue(
+      headers,
+      "x-ratelimit-remaining-requests",
+    ),
+    rateLimitRemainingTokens: headerValue(
+      headers,
+      "x-ratelimit-remaining-tokens",
+    ),
+    rateLimitResetRequests: headerValue(
+      headers,
+      "x-ratelimit-reset-requests",
+    ),
+    rateLimitResetTokens: headerValue(headers, "x-ratelimit-reset-tokens"),
+  };
 }
 
 function normalizeJsonSchemaForGroq<T>(value: T): T {
@@ -194,6 +266,7 @@ export class GroqProvider implements LlmProvider {
 
       this.observe({
         operation: "generate_structured",
+        schemaName: request.schemaName,
         provider: result.provider,
         model: result.model,
         status: "success",
@@ -206,20 +279,24 @@ export class GroqProvider implements LlmProvider {
       return result;
     } catch (error) {
       const code = classifyError(error);
+      const providerMetadata = providerMetadataOf(error);
       const latencyMs = Math.max(0, Math.round(this.now() - startedAt));
 
       this.observe({
         operation: "generate_structured",
+        schemaName: request.schemaName,
         provider: "groq",
         model: this.options.model,
         status: "error",
         latencyMs,
         errorCode: code,
+        providerMetadata,
       });
 
       if (error instanceof LlmProviderError) throw error;
       throw new LlmProviderError(code, ERROR_MESSAGES[code], {
         cause: error,
+        ...(providerMetadata === null ? {} : { providerMetadata }),
       });
     }
   }

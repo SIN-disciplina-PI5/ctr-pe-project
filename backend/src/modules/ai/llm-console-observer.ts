@@ -2,6 +2,7 @@ import type {
   LlmObservation,
   LlmObserver,
 } from "./llm-provider.js";
+import { getRequestTraceId } from "../../common/middlewares/request-context.middleware.js";
 
 export interface LlmLogSink {
   info(message: string): void;
@@ -19,7 +20,9 @@ export class ConsoleLlmObserver implements LlmObserver {
   record(observation: LlmObservation): void {
     const base = {
       component: "ai.llm",
+      traceId: getRequestTraceId(),
       operation: observation.operation,
+      schemaName: observation.schemaName ?? null,
       provider: observation.provider,
       model: observation.model,
       status: observation.status,
@@ -33,7 +36,11 @@ export class ConsoleLlmObserver implements LlmObserver {
             outputTokens: observation.outputTokens,
             totalTokens: observation.totalTokens,
           }
-        : { ...base, errorCode: observation.errorCode };
+        : {
+            ...base,
+            errorCode: observation.errorCode,
+            providerMetadata: observation.providerMetadata ?? null,
+          };
     const message = JSON.stringify(entry);
 
     if (observation.status === "error") {

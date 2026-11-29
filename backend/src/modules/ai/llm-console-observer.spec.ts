@@ -38,7 +38,9 @@ describe("ConsoleLlmObserver", () => {
     expect(sink.infoMessages).toHaveLength(1);
     expect(JSON.parse(sink.infoMessages[0]!)).toEqual({
       component: "ai.llm",
+      traceId: null,
       operation: "generate_structured",
+      schemaName: null,
       provider: "groq",
       model: "openai/gpt-oss-120b",
       status: "success",
@@ -66,12 +68,15 @@ describe("ConsoleLlmObserver", () => {
     expect(sink.errorMessages).toHaveLength(1);
     expect(JSON.parse(sink.errorMessages[0]!)).toEqual({
       component: "ai.llm",
+      traceId: null,
       operation: "generate_structured",
+      schemaName: null,
       provider: "groq",
       model: "openai/gpt-oss-120b",
       status: "error",
       latencyMs: 30_000,
       errorCode: "TIMEOUT",
+      providerMetadata: null,
     });
   });
 
