@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
 import { useEmpresas } from "@/features/empresas/empresas.hooks";
+import { useAuthStore } from "@/store/auth-store";
 import { useEmpresaStore } from "@/store/empresa-store";
 
 const ALL_VALUE = "__ALL__";
@@ -25,8 +26,17 @@ type EmpresaCompactSelectProps = {
 export function EmpresaCompactSelect({ variant = "default" }: EmpresaCompactSelectProps) {
     const naSidebar = variant === "sidebar";
     const insets = useSafeAreaInsets();
+    const user = useAuthStore((state) => state.user);
     const { empresaId, setEmpresaId } = useEmpresaStore();
     const { data: empresas, isLoading } = useEmpresas({ ativa: true });
+    const isAdminGlobal = user?.perfil === "ADMIN" && user.empresaId === null;
+
+    useEffect(() => {
+        const userEmpresaId = user?.empresaId?.trim();
+        if (userEmpresaId && empresaId !== userEmpresaId) {
+            setEmpresaId(userEmpresaId);
+        }
+    }, [empresaId, setEmpresaId, user?.empresaId]);
 
     const contentInsets = {
         top: insets.top,
@@ -37,13 +47,13 @@ export function EmpresaCompactSelect({ variant = "default" }: EmpresaCompactSele
 
     const options = useMemo(
         () => [
-            { value: ALL_VALUE, label: "Sem filtro" },
+            ...(isAdminGlobal ? [{ value: ALL_VALUE, label: "Sem filtro" }] : []),
             ...(empresas ?? []).map((empresa) => ({
                 value: empresa.id,
                 label: empresa.nome,
             })),
         ],
-        [empresas],
+        [empresas, isAdminGlobal],
     );
 
     const selectedOption: Option = useMemo(() => {

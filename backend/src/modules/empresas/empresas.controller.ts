@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
+import { getCurrentUser } from "../../common/utils/get-current-user.js";
 import { EmpresasService } from "./empresas.service.js";
 
 const empresasService = new EmpresasService();
@@ -12,7 +13,7 @@ export async function findAll(req: Request, res: Response, next: NextFunction) {
       ...(ativa !== undefined && { ativa: ativa === "true" }),
     };
 
-    const result = await empresasService.findAll(filters);
+    const result = await empresasService.findAll(filters, getCurrentUser(req));
     return res.status(200).json(result);
   } catch (error) {
     next(error);

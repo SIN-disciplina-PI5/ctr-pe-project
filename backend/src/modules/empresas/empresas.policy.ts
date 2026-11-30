@@ -5,8 +5,25 @@ import { ErrorCode } from "../../common/errors/error-code.js";
 type Actor = AuthUser;
 
 export function canReadEmpresa(actor: Actor) {
-  // Todos os perfis autenticados podem listar empresas
+  // O service aplica o escopo correspondente depois desta autorização geral.
   return true;
+}
+
+export function resolveEmpresaReadScope(actor: Actor): string | undefined {
+  if (actor.perfil === "ADMIN" && actor.empresaId === null) {
+    return undefined;
+  }
+
+  const empresaId = actor.empresaId?.trim();
+  if (!empresaId) {
+    throw new AppError({
+      message: "Usuário sem empresa vinculada.",
+      statusCode: 403,
+      errorCode: ErrorCode.FORBIDDEN,
+    });
+  }
+
+  return empresaId;
 }
 
 export function canCreateEmpresa(actor: Actor) {

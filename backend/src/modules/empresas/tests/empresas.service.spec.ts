@@ -36,6 +36,31 @@ describe("EmpresasService", () => {
     service = new EmpresasService();
   });
 
+  describe("findAll", () => {
+    it("limita usuário vinculado à própria empresa", async () => {
+      const findAllSpy = jest
+        .spyOn(EmpresasRepository.prototype, "findAll")
+        .mockResolvedValue([]);
+
+      await service.findAll({ ativa: true }, supervisorActor);
+
+      expect(findAllSpy).toHaveBeenCalledWith({
+        ativa: true,
+        id: "empresa-1",
+      });
+    });
+
+    it("permite que ADMIN global liste todas as empresas", async () => {
+      const findAllSpy = jest
+        .spyOn(EmpresasRepository.prototype, "findAll")
+        .mockResolvedValue([]);
+
+      await service.findAll({ ativa: true }, adminActor);
+
+      expect(findAllSpy).toHaveBeenCalledWith({ ativa: true });
+    });
+  });
+
   describe("findById", () => {
     it("deve retornar a empresa quando encontrada", async () => {
       const empresa = {
