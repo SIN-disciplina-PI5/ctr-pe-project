@@ -1,5 +1,10 @@
 import { ConsoleLlmObserver } from "./llm-console-observer.js";
-import { createLlmProvider, loadLlmConfig } from "./llm-config.js";
+import { FallbackLlmProvider } from "./fallback-llm-provider.js";
+import {
+  createLlmProvider,
+  createOrchestratorProvider,
+  loadLlmConfig,
+} from "./llm-config.js";
 import { QueryAgentService } from "./query-agent.service.js";
 import { QueryAnswerService } from "./query-answer.service.js";
 import { createQueryExecutor } from "./query-executor.js";
@@ -82,18 +87,25 @@ export function createReportJobProcessor(
   overrides: { readonly leaseMs?: number } = {},
 ): ReportJobProcessor {
   const config = loadLlmConfig(environment);
-  const provider = createLlmProvider(config, new ConsoleLlmObserver());
+  const observer = new ConsoleLlmObserver();
+  const primaryProvider = createLlmProvider(config, observer);
+  const lightweightProvider = createOrchestratorProvider(config, observer);
+  const queryProvider = new FallbackLlmProvider({
+    primary: primaryProvider,
+    fallback: lightweightProvider,
+    schemaNames: ["ctrpe_query_generation", "ctrpe_query_correction"],
+  });
   const queryAgent = new QueryAgentService(
-    new QueryGenerationService(provider),
+    new QueryGenerationService(queryProvider),
     createQueryExecutor(),
-    new QueryAnswerService(provider),
+    new QueryAnswerService(lightweightProvider),
   );
   const leaseMs =
     overrides.leaseMs ?? optionalPositiveInteger(environment, "REPORT_JOB_LEASE_MS");
 
   return new ReportJobProcessor(
     new ReportJobRepository(),
-    new ReportAgentService(provider, queryAgent),
+    new ReportAgentService(lightweightProvider, queryAgent),
     new PdfReportRenderer(),
     new ReportFileService(
       createReportStorage(environment),

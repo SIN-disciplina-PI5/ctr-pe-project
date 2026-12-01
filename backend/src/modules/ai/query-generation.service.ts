@@ -19,6 +19,7 @@ import {
 import { inferRelevantViews } from "./relevant-views.js";
 import type { AiViewName } from "./schema-context.js";
 import { validateSql, type SqlValidationResult } from "./sql-validator.js";
+import { validateQuerySemantics } from "./query-semantic-validator.js";
 
 export interface GenerateQueryInput {
   readonly question: string;
@@ -77,6 +78,12 @@ function metricsOf<T>(
   };
 }
 
+function providerStatusCode(error: LlmProviderError): number {
+  if (error.code === "TIMEOUT") return 504;
+  if (error.code === "RATE_LIMITED") return 503;
+  return 502;
+}
+
 function canAttemptValidationCorrection(
   validation: SqlValidationResult,
 ): boolean {
@@ -107,6 +114,28 @@ function canAttemptValidationCorrection(
 
 function validationFeedback(validation: SqlValidationResult): string {
   return `A consulta não passou pela validação: ${validation.violations.join(" ")}`;
+}
+
+async function validateGeneratedSql(
+  question: string,
+  sql: string,
+  relevantViews: readonly AiViewName[],
+): Promise<SqlValidationResult> {
+  const structural = await validateSql(sql, {
+    allowedViews: relevantViews,
+    requiredSchema: "ai",
+    maxRows: 100,
+  });
+  const violations = [
+    ...structural.violations,
+    ...validateQuerySemantics(question, sql),
+  ];
+
+  return {
+    ...structural,
+    valid: violations.length === 0,
+    violations,
+  };
 }
 
 export class QueryGenerationService {
@@ -147,7 +176,7 @@ export class QueryGenerationService {
       if (error instanceof LlmProviderError) {
         throw new AppError({
           message: error.message,
-          statusCode: error.code === "TIMEOUT" ? 504 : 502,
+          statusCode: providerStatusCode(error),
           errorCode: ErrorCode.INTERNAL_SERVER_ERROR,
           details: { providerErrorCode: error.code },
         });
@@ -191,11 +220,11 @@ export class QueryGenerationService {
 
         let sql = step.sql;
         let explanation = step.purpose;
-        let validation = await validateSql(sql, {
-          allowedViews: relevantViews,
-          requiredSchema: "ai",
-          maxRows: 100,
-        });
+        let validation = await validateGeneratedSql(
+          input.question,
+          sql,
+          relevantViews,
+        );
         if (!validation.valid && canAttemptValidationCorrection(validation)) {
           const correction = await this.correct({
             question: input.question,
@@ -237,11 +266,11 @@ export class QueryGenerationService {
 
     let sql = generation.data.sql;
     let explanation = generation.data.explanation;
-    let validation = await validateSql(sql, {
-      allowedViews: relevantViews,
-      requiredSchema: "ai",
-      maxRows: 100,
-    });
+    let validation = await validateGeneratedSql(
+      input.question,
+      sql,
+      relevantViews,
+    );
 
     if (!validation.valid && canAttemptValidationCorrection(validation)) {
       const correction = await this.correct({
@@ -324,7 +353,7 @@ export class QueryGenerationService {
       if (error instanceof LlmProviderError) {
         throw new AppError({
           message: "Não foi possível corrigir a consulta com segurança.",
-          statusCode: error.code === "TIMEOUT" ? 504 : 502,
+          statusCode: providerStatusCode(error),
           errorCode: ErrorCode.INTERNAL_SERVER_ERROR,
           details: { providerErrorCode: error.code },
         });
@@ -340,11 +369,11 @@ export class QueryGenerationService {
       });
     }
 
-    const validation = await validateSql(correction.data.sql, {
-      allowedViews: input.relevantViews,
-      requiredSchema: "ai",
-      maxRows: 100,
-    });
+    const validation = await validateGeneratedSql(
+      input.question,
+      correction.data.sql,
+      input.relevantViews,
+    );
     if (!validation.valid) {
       throw new AppError({
         message:

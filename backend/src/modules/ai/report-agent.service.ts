@@ -59,7 +59,7 @@ export const reportPlanSchema = z
           .strict(),
       )
       .min(1)
-      .max(6),
+      .max(3),
   })
   .strict()
   .superRefine((plan, context) => {
@@ -151,6 +151,27 @@ function rowsOf(result: Extract<QueryAgentResult, { status: "answered" }>) {
 
 function columnsOf(rows: readonly QueryRow[]): readonly string[] {
   return [...new Set(rows.flatMap((row) => Object.keys(row)))];
+}
+
+function narrativeOf(
+  section: ReportPlan["sections"][number],
+  rows: readonly QueryRow[],
+): string {
+  if (rows.length !== 1) {
+    return `${section.title}: ${rows.length} registros encontrados.`;
+  }
+
+  const values = Object.entries(rows[0]!)
+    .flatMap(([key, value]) => {
+      const formatted = chartLabel(value);
+      return formatted === null ? [] : [`${key}: ${formatted}`];
+    })
+    .slice(0, 4)
+    .join("; ");
+
+  return values
+    ? `${section.title}: ${values}.`
+    : `${section.title}: 1 registro encontrado.`;
 }
 
 function chartLabel(value: unknown): string | null {
@@ -448,6 +469,7 @@ export class ReportAgentService implements ReportAgent {
           section.question,
         ),
         empresaId,
+        responseMode: "data_only",
       });
     } catch (error) {
       this.logger.error("Falha ao processar seção do relatório.", {
@@ -492,14 +514,15 @@ export class ReportAgentService implements ReportAgent {
       };
     }
 
+    const narrative = narrativeOf(section, rows);
     return {
       id: section.id,
       title: section.title,
       status: "ready",
-      narrative: queryResult.answer,
+      narrative,
       table: { columns: columnsOf(rows), rows },
       chart: chartOf(section, rows),
-      ungroundedNumbers: findUngroundedNumbers(queryResult.answer, rows),
+      ungroundedNumbers: findUngroundedNumbers(narrative, rows),
     };
   }
 }

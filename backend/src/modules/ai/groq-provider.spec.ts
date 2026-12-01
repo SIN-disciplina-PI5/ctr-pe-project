@@ -107,7 +107,7 @@ describe("GroqProvider", () => {
         temperature: 0,
         response_format: expect.objectContaining({ type: "json_schema" }),
       }),
-      { timeout: 5_000, maxRetries: 2 },
+      { timeout: 5_000, maxRetries: 0 },
     );
     expect(record).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -167,6 +167,32 @@ describe("GroqProvider", () => {
       code: "TIMEOUT",
       message: "O provedor de IA excedeu o tempo limite.",
     });
+  });
+
+  it("repete uma falha temporária antes de devolver erro", async () => {
+    const { client, create } = mockClient(
+      completion(
+        JSON.stringify({ sql: "SELECT 1 LIMIT 1", explanation: "Teste" }),
+      ),
+    );
+    create.mockRejectedValueOnce(new APIConnectionTimeoutError());
+    const sleep = jest.fn(async (_delayMs: number) => undefined);
+    const retryingProvider = new GroqProvider({
+      apiKey: "test-key",
+      model: "openai/gpt-oss-120b",
+      timeoutMs: 5_000,
+      client,
+      transientRetries: 1,
+      retryBaseDelayMs: 250,
+      retryMaxDelayMs: 1_000,
+      sleep,
+    });
+
+    await expect(
+      retryingProvider.generateStructured(request),
+    ).resolves.toMatchObject({ data: { sql: "SELECT 1 LIMIT 1" } });
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledWith(250);
   });
 
   it("recusa resposta vazia", async () => {

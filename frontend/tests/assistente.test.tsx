@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import AssistenteScreen from "../app/(protected)/assistente";
 import { renderWithProviders } from "./utils/render-with-providers";
+import { ChatTypingIndicator } from "@/features/assistente/components/chat-messages";
 
 const mockMutateAsync = jest.fn();
 const mockReset = jest.fn();
@@ -47,6 +48,16 @@ describe("AssistenteScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockMutateAsync.mockResolvedValue(answeredResponse);
+  });
+
+  it("informa que uma solicitação em fila pode levar alguns instantes", () => {
+    renderWithProviders(<ChatTypingIndicator />);
+
+    expect(
+      screen.getByText(
+        "A IA está processando sua solicitação. Isso pode levar alguns instantes.",
+      ),
+    ).toBeTruthy();
   });
 
   it("envia uma pergunta e exibe resposta, tabela e SQL sob demanda", async () => {

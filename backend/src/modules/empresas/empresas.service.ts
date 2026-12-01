@@ -5,6 +5,7 @@ import {
   canCreateEmpresa,
   canUpdateEmpresa,
   canDeleteEmpresa,
+  resolveEmpresaReadScope,
 } from "./empresas.policy.js";
 import type { PerfilUsuario } from "@prisma/client";
 import type { AuthUser } from "../../common/types/auth-user.js";
@@ -32,8 +33,12 @@ interface FindAllFilters {
 export class EmpresasService {
   private empresasRepository = new EmpresasRepository();
 
-  async findAll(filters: FindAllFilters) {
-    return this.empresasRepository.findAll(filters);
+  async findAll(filters: FindAllFilters, actor: Actor) {
+    const empresaId = resolveEmpresaReadScope(actor);
+    return this.empresasRepository.findAll({
+      ...filters,
+      ...(empresaId === undefined ? {} : { id: empresaId }),
+    });
   }
 
   async findById(id: string) {

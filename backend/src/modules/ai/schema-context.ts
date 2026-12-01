@@ -80,6 +80,10 @@ export const AI_SCHEMA_CATALOG = {
     },
     rules: [
       "Ativo cadastralmente ativo: ativo = true.",
+      "Total de ativos: conte somente registros com ativo = true, salvo pedido explícito para incluir inativos.",
+      "Ativo indisponível: ativo = true AND status IN ('PARADO', 'EM_MANUTENCAO', 'AGUARDANDO_PECA').",
+      "Ativo disponível ou em operação: ativo = true AND status IN ('DISPONIVEL', 'EM_USO').",
+      "Ativo cadastralmente inativo: ativo = false; não confunda inatividade cadastral com indisponibilidade operacional.",
       "Máquina parada no dashboard: status = 'PARADO'.",
     ],
   },

@@ -25,6 +25,7 @@ export interface LlmProvider {
 
 export const LLM_PROVIDER_ERROR_CODES = [
   "TIMEOUT",
+  "RATE_LIMITED",
   "EMPTY_RESPONSE",
   "INVALID_RESPONSE",
   "PROVIDER_ERROR",

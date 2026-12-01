@@ -29,6 +29,7 @@ const actor: AuthUser = {
 const answered: OrchestratorResult = {
   status: "answered",
   intent: "data_question",
+  resolvedQuestion: "Quantas ordens estão abertas?",
   classificationMetrics: null,
   result: {
     status: "answered",
@@ -141,6 +142,13 @@ describe("ChatService", () => {
       assistantMessage: "Há três ordens abertas.",
       intent: "data_question",
       status: "answered",
+      memory: {
+        version: 1,
+        intent: "data_question",
+        question: "Quantas ordens estão abertas?",
+        answerSummary: "Há três ordens abertas.",
+        queries: [{ sql: 'SELECT * FROM ai."ordens_servico" LIMIT 100' }],
+      },
     });
     expect(result).toMatchObject({
       id: "conversa-nova",
@@ -160,6 +168,14 @@ describe("ChatService", () => {
     const repository = new FakeRepository({
       id: "conversa-123",
       history,
+      memory: {
+        version: 1,
+        intent: "data_question",
+        question: "Quantas ordens estão abertas?",
+        answerSummary: "Há três.",
+        relevantViews: ["OrdemServico"],
+        queries: [{ sql: 'SELECT COUNT(*) FROM ai."OrdemServico" LIMIT 1' }],
+      },
     });
     const { service, orchestrator } = createService(repository);
 
@@ -177,6 +193,9 @@ describe("ChatService", () => {
       message: "E no mês passado?",
       empresaId: "empresa-1",
       history,
+      memory: expect.objectContaining({
+        question: "Quantas ordens estão abertas?",
+      }),
     });
     expect(repository.saved).toMatchObject({
       conversationId: "conversa-123",

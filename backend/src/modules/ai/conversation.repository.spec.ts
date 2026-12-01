@@ -47,8 +47,27 @@ describe("ConversationRepository", () => {
       .mockResolvedValue({
         id: "conversa-1",
         mensagens: [
-          { papel: "ASSISTENTE", conteudo: "Resposta mais recente" },
-          { papel: "USUARIO", conteudo: "Pergunta inicial" },
+          {
+            papel: "ASSISTENTE",
+            conteudo: "Resposta mais recente",
+            metadados: {
+              memory: {
+                version: 1,
+                intent: "data_question",
+                question: "Quantas ordens estão abertas?",
+                answerSummary: "Resposta mais recente",
+                relevantViews: ["OrdemServico"],
+                queries: [
+                  { sql: 'SELECT COUNT(*) FROM ai."OrdemServico" LIMIT 1' },
+                ],
+              },
+            },
+          },
+          {
+            papel: "USUARIO",
+            conteudo: "Pergunta inicial",
+            metadados: null,
+          },
         ],
       } as never);
 
@@ -68,7 +87,7 @@ describe("ConversationRepository", () => {
         mensagens: {
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           take: 20,
-          select: { papel: true, conteudo: true },
+          select: { papel: true, conteudo: true, metadados: true },
         },
       },
     });
@@ -78,6 +97,16 @@ describe("ConversationRepository", () => {
         { role: "user", content: "Pergunta inicial" },
         { role: "assistant", content: "Resposta mais recente" },
       ],
+      memory: {
+        version: 1,
+        intent: "data_question",
+        question: "Quantas ordens estão abertas?",
+        answerSummary: "Resposta mais recente",
+        relevantViews: ["OrdemServico"],
+        queries: [
+          { sql: 'SELECT COUNT(*) FROM ai."OrdemServico" LIMIT 1' },
+        ],
+      },
     });
   });
 

@@ -80,7 +80,9 @@ export function ChatTypingIndicator() {
   return (
     <View className="flex-row items-center gap-2 self-start rounded-xl border border-border bg-card px-4 py-3">
       <ActivityIndicator size="small" />
-      <Text className="text-sm text-muted-foreground">Analisando...</Text>
+      <Text className="text-sm text-muted-foreground">
+        A IA está processando sua solicitação. Isso pode levar alguns instantes.
+      </Text>
     </View>
   );
 }

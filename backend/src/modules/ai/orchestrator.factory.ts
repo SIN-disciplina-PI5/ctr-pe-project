@@ -11,14 +11,20 @@ import { QueryAnswerService } from "./query-answer.service.js";
 import { createQueryExecutor } from "./query-executor.js";
 import { QueryGenerationService } from "./query-generation.service.js";
 import { ReportAgentService } from "./report-agent.service.js";
+import { FallbackLlmProvider } from "./fallback-llm-provider.js";
 
 const llmObserver = new ConsoleLlmObserver();
 
 export function createOrchestratorService(): OrchestratorService {
   const config = loadLlmConfig();
 
-  const queryProvider = createLlmProvider(config, llmObserver);
+  const primaryQueryProvider = createLlmProvider(config, llmObserver);
   const orchestratorProvider = createOrchestratorProvider(config, llmObserver);
+  const queryProvider = new FallbackLlmProvider({
+    primary: primaryQueryProvider,
+    fallback: orchestratorProvider,
+    schemaNames: ["ctrpe_query_generation", "ctrpe_query_correction"],
+  });
 
   const queryAgent = new QueryAgentService(
     new QueryGenerationService(queryProvider),
@@ -28,7 +34,7 @@ export function createOrchestratorService(): OrchestratorService {
 
   const classifier = new OrchestratorClassifierService(orchestratorProvider);
 
-  const reportAgent = new ReportAgentService(queryProvider, queryAgent);
+  const reportAgent = new ReportAgentService(orchestratorProvider, queryAgent);
 
   return new OrchestratorService(classifier, queryAgent, reportAgent);
 }

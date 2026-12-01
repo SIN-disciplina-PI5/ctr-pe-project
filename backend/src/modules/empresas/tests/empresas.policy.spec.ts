@@ -5,6 +5,7 @@ import {
   canDeleteEmpresa,
   canReadEmpresa,
   canUpdateEmpresa,
+  resolveEmpresaReadScope,
 } from "../empresas.policy.js";
 import type { AuthUser } from "../../../common/types/auth-user.js";
 import { AppError } from "../../../common/errors/AppError.js";
@@ -29,6 +30,14 @@ describe("empresas.policy", () => {
   it("should permitir leitura para qualquer autenticado", () => {
     expect(canReadEmpresa(admin)).toBe(true);
     expect(canReadEmpresa(tecnico)).toBe(true);
+  });
+
+  it("deve limitar usuário vinculado e liberar ADMIN global", () => {
+    expect(resolveEmpresaReadScope(tecnico)).toBe("empresa-1");
+    expect(resolveEmpresaReadScope(admin)).toBeUndefined();
+    expect(() =>
+      resolveEmpresaReadScope({ ...tecnico, empresaId: null }),
+    ).toThrow(AppError);
   });
 
   it("should permitir create/update/delete para ADMIN", () => {

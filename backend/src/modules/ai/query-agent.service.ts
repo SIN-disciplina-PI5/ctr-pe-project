@@ -18,6 +18,10 @@ type GeneratedQuery = Extract<QueryGenerationResult, { status: "generated" }>;
 type PlannedQuery = Extract<QueryGenerationResult, { status: "planned" }>;
 type RelevantViews = GeneratedQuery["relevantViews"];
 
+export interface QueryAgentInput extends GenerateQueryInput {
+  readonly responseMode?: "natural" | "data_only";
+}
+
 interface ExecutedQuery {
   readonly sql: string;
   readonly rowsUsed: readonly QueryRow[];
@@ -62,7 +66,7 @@ export class QueryAgentService {
     private readonly answerer: QueryAnswerer,
   ) {}
 
-  async query(input: GenerateQueryInput): Promise<QueryAgentResult> {
+  async query(input: QueryAgentInput): Promise<QueryAgentResult> {
     const generation = await this.generationService.generate(input);
     if (generation.status === "refused") return generation;
 
@@ -75,12 +79,15 @@ export class QueryAgentService {
       generation.sql,
       generation.relevantViews,
     );
-    const answer = await this.answerer.answer({
-      question: input.question,
-      sources: [
-        { purpose: generation.explanation, rows: executed.rowsUsed },
-      ],
-    });
+    const answer =
+      input.responseMode === "data_only"
+        ? { answer: "Dados consultados com sucesso.", metrics: null }
+        : await this.answerer.answer({
+            question: input.question,
+            sources: [
+              { purpose: generation.explanation, rows: executed.rowsUsed },
+            ],
+          });
 
     return {
       status: "answered",
@@ -94,7 +101,7 @@ export class QueryAgentService {
   }
 
   private async executePlan(
-    input: GenerateQueryInput,
+    input: QueryAgentInput,
     generation: PlannedQuery,
   ): Promise<AnsweredQueryPlanResult> {
     const steps: ExecutedPlanStep[] = [];
@@ -108,13 +115,16 @@ export class QueryAgentService {
       steps.push({ id: step.id, purpose: step.purpose, ...executed });
     }
 
-    const answer = await this.answerer.answer({
-      question: input.question,
-      sources: steps.map((step) => ({
-        purpose: step.purpose,
-        rows: step.rowsUsed,
-      })),
-    });
+    const answer =
+      input.responseMode === "data_only"
+        ? { answer: "Dados consultados com sucesso.", metrics: null }
+        : await this.answerer.answer({
+            question: input.question,
+            sources: steps.map((step) => ({
+              purpose: step.purpose,
+              rows: step.rowsUsed,
+            })),
+          });
     return {
       status: "answered",
       mode: "plan",

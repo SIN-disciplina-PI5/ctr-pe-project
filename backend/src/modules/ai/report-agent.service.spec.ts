@@ -46,7 +46,11 @@ class FakeProvider implements LlmProvider {
 }
 
 class FakeQueryAgent {
-  public readonly calls: Array<{ question: string; empresaId?: string }> = [];
+  public readonly calls: Array<{
+    question: string;
+    empresaId?: string;
+    responseMode?: "natural" | "data_only";
+  }> = [];
   public maxConcurrentCalls = 0;
   private activeCalls = 0;
 
@@ -60,6 +64,7 @@ class FakeQueryAgent {
   async query(input: {
     question: string;
     empresaId?: string;
+    responseMode?: "natural" | "data_only";
   }): Promise<QueryAgentResult> {
     this.calls.push(input);
     this.activeCalls += 1;
@@ -179,6 +184,7 @@ describe("ReportAgentService", () => {
       {
         question: expect.stringContaining(question),
         empresaId: "empresa-1",
+        responseMode: "data_only",
       },
     ]);
     expect(queryAgent.calls[0]?.question).toContain(
@@ -193,7 +199,7 @@ describe("ReportAgentService", () => {
       sections: [
         {
           status: "ready",
-          narrative: "Foram encerradas 18 ordens em outubro.",
+          narrative: "Resumo: 2 registros encontrados.",
           ungroundedNumbers: [],
           table: { columns: ["mes", "total"], rows },
           chart: {

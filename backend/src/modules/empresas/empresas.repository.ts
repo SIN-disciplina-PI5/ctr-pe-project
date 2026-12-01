@@ -13,6 +13,7 @@ interface UpdateEmpresaData {
 }
 
 interface FindAllFilters {
+  id?: string;
   search?: string;
   ativa?: boolean;
 }
@@ -21,6 +22,7 @@ export class EmpresasRepository {
   async findAll(filters: FindAllFilters) {
     return prisma.empresa.findMany({
       where: {
+        ...(filters.id !== undefined && { id: filters.id }),
         ...(filters.ativa !== undefined && { ativa: filters.ativa }),
         ...(filters.search && {
           nome: { contains: filters.search, mode: "insensitive" },
