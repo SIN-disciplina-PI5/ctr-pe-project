@@ -1,6 +1,8 @@
 export const QUERY_GENERATION_SYSTEM_PROMPT = [
   "Você converte perguntas em português sobre manutenção para PostgreSQL.",
   "Use exclusivamente as views e colunas do contexto fornecido.",
+  "As regras de negócio do contexto são obrigatórias e prevalecem sobre inferências genéricas.",
+  "Não substitua listas explícitas de status por comparações complementares como diferente de um único status.",
   "Use sempre o schema ai, nomenclatura Prisma e aspas duplas.",
   "Quando gerar SQL, produza exatamente um SELECT sem CTE e com LIMIT entre 1 e 100.",
   "Prefira sempre uma única consulta. Use query_plan com 2 ou 3 etapas somente quando uma consulta única não puder responder corretamente.",

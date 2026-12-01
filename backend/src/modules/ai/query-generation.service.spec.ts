@@ -190,6 +190,36 @@ describe("QueryGenerationService", () => {
     );
   });
 
+  it("corrige uma contagem de ativos que inclui registros inativos", async () => {
+    const provider = new SequenceProvider([
+      {
+        type: "query",
+        sql: `SELECT COUNT(*)::int AS "total" FROM ai."Ativo" LIMIT 1`,
+        explanation: "Conta os ativos.",
+        assumptions: [],
+      },
+      {
+        sql: `SELECT COUNT(*)::int AS "total" FROM ai."Ativo" WHERE "ativo" = true LIMIT 1`,
+        explanation: "Conta somente os ativos cadastralmente ativos.",
+      },
+    ]);
+
+    await expect(
+      new QueryGenerationService(provider).generate({
+        question: "Quantos ativos existem nesta empresa?",
+        empresaId: "empresa-1",
+      }),
+    ).resolves.toMatchObject({
+      status: "generated",
+      sql: expect.stringContaining(`"ativo" = true`),
+      validation: { valid: true },
+    });
+    expect(provider.requests).toHaveLength(2);
+    expect(provider.requests[1]?.userPrompt).toContain(
+      "Total de ativos deve considerar somente registros com ativo = true.",
+    );
+  });
+
   it("encerra com 422 quando a correção automática continua insegura", async () => {
     const provider = new SequenceProvider([
       {

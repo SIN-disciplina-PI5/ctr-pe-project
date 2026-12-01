@@ -19,6 +19,7 @@ import {
 import { inferRelevantViews } from "./relevant-views.js";
 import type { AiViewName } from "./schema-context.js";
 import { validateSql, type SqlValidationResult } from "./sql-validator.js";
+import { validateQuerySemantics } from "./query-semantic-validator.js";
 
 export interface GenerateQueryInput {
   readonly question: string;
@@ -109,6 +110,28 @@ function validationFeedback(validation: SqlValidationResult): string {
   return `A consulta não passou pela validação: ${validation.violations.join(" ")}`;
 }
 
+async function validateGeneratedSql(
+  question: string,
+  sql: string,
+  relevantViews: readonly AiViewName[],
+): Promise<SqlValidationResult> {
+  const structural = await validateSql(sql, {
+    allowedViews: relevantViews,
+    requiredSchema: "ai",
+    maxRows: 100,
+  });
+  const violations = [
+    ...structural.violations,
+    ...validateQuerySemantics(question, sql),
+  ];
+
+  return {
+    ...structural,
+    valid: violations.length === 0,
+    violations,
+  };
+}
+
 export class QueryGenerationService {
   constructor(private readonly provider: LlmProvider) {}
 
@@ -191,11 +214,11 @@ export class QueryGenerationService {
 
         let sql = step.sql;
         let explanation = step.purpose;
-        let validation = await validateSql(sql, {
-          allowedViews: relevantViews,
-          requiredSchema: "ai",
-          maxRows: 100,
-        });
+        let validation = await validateGeneratedSql(
+          input.question,
+          sql,
+          relevantViews,
+        );
         if (!validation.valid && canAttemptValidationCorrection(validation)) {
           const correction = await this.correct({
             question: input.question,
@@ -237,11 +260,11 @@ export class QueryGenerationService {
 
     let sql = generation.data.sql;
     let explanation = generation.data.explanation;
-    let validation = await validateSql(sql, {
-      allowedViews: relevantViews,
-      requiredSchema: "ai",
-      maxRows: 100,
-    });
+    let validation = await validateGeneratedSql(
+      input.question,
+      sql,
+      relevantViews,
+    );
 
     if (!validation.valid && canAttemptValidationCorrection(validation)) {
       const correction = await this.correct({
@@ -340,11 +363,11 @@ export class QueryGenerationService {
       });
     }
 
-    const validation = await validateSql(correction.data.sql, {
-      allowedViews: input.relevantViews,
-      requiredSchema: "ai",
-      maxRows: 100,
-    });
+    const validation = await validateGeneratedSql(
+      input.question,
+      correction.data.sql,
+      input.relevantViews,
+    );
     if (!validation.valid) {
       throw new AppError({
         message:

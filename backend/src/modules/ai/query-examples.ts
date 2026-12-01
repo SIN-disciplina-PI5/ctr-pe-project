@@ -121,13 +121,14 @@ LIMIT 100`,
     relevantViews: ["Ativo"],
     sql: `SELECT COUNT(*)::int AS "total"
 FROM ai."Ativo"
+WHERE "ativo" = true
 LIMIT 1`,
     expected: {
       description:
-        "Cada empresa recebe os 18 ativos definidos no catálogo sintético.",
+        "Cada empresa recebe 17 ativos cadastralmente ativos no catálogo sintético.",
       columns: ["total"],
       rowCount: { exact: 1 },
-      exactRows: [{ total: 18 }],
+      exactRows: [{ total: 17 }],
     },
   },
   {
@@ -137,6 +138,7 @@ LIMIT 1`,
     relevantViews: ["Ativo"],
     sql: `SELECT "tipo"::text AS "tipo", COUNT(*)::int AS "total"
 FROM ai."Ativo"
+WHERE "ativo" = true
 GROUP BY "tipo"
 ORDER BY "tipo"
 LIMIT 100`,
@@ -146,10 +148,36 @@ LIMIT 100`,
       rowCount: { exact: 4 },
       exactRows: [
         { tipo: "CAMINHAO", total: 8 },
-        { tipo: "COMPONENTE", total: 2 },
+        { tipo: "COMPONENTE", total: 1 },
         { tipo: "EQUIPAMENTO", total: 4 },
         { tipo: "MAQUINA", total: 4 },
       ],
+    },
+  },
+  {
+    id: "ativos-indisponiveis",
+    question: "Quais ativos estão indisponíveis?",
+    categories: ["filter"],
+    relevantViews: ["Ativo"],
+    sql: `SELECT "codigo", "nome", "status"
+FROM ai."Ativo"
+WHERE "ativo" = true
+  AND "status" IN ('PARADO', 'EM_MANUTENCAO', 'AGUARDANDO_PECA')
+ORDER BY "codigo"
+LIMIT 100`,
+    expected: {
+      description:
+        "Lista somente ativos cadastralmente ativos em estados operacionalmente indisponíveis.",
+      columns: ["codigo", "nome", "status"],
+      rowCount: { min: 0, max: 17 },
+      valueRules: [
+        {
+          column: "status",
+          type: "string",
+          oneOf: ["PARADO", "EM_MANUTENCAO", "AGUARDANDO_PECA"],
+        },
+      ],
+      orderedBy: { column: "codigo", direction: "asc" },
     },
   },
   {

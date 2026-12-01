@@ -95,6 +95,18 @@ describe("schema context da IA", () => {
     expect(context).toContain("status NOT IN ('ENCERRADA', 'CANCELADA') AND prazoEm < instante de referência");
   });
 
+  it("diferencia total, disponibilidade e indisponibilidade de ativos", () => {
+    const context = buildSchemaContext({ relevantViews: ["Ativo"] });
+
+    expect(context).toContain(
+      "Total de ativos: conte somente registros com ativo = true",
+    );
+    expect(context).toContain(
+      "status IN ('PARADO', 'EM_MANUTENCAO', 'AGUARDANDO_PECA')",
+    );
+    expect(context).toContain("status IN ('DISPONIVEL', 'EM_USO')");
+  });
+
   it("usa nomenclatura Prisma nas views, colunas e enums", () => {
     const context = buildSchemaContext({ relevantViews: ["Ativo"] });
 
