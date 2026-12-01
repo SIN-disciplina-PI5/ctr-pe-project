@@ -122,6 +122,8 @@ describe("OrchestratorService", () => {
     expect(result).toEqual({
       status: "answered",
       intent: "data_question",
+      resolvedQuestion:
+        "Quantas ordens de serviço foram abertas no mês passado?",
       classificationMetrics: null,
       result: answeredQueryResult,
     });
@@ -251,6 +253,7 @@ describe("OrchestratorService", () => {
     expect(result).toEqual({
       status: "refused",
       intent: "data_question",
+      resolvedQuestion: "Quantos ativos estão parados?",
       classificationMetrics: null,
       result: queryRefusal,
     });

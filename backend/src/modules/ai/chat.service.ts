@@ -12,6 +12,7 @@ import type {
   OrchestratorResult,
   OrchestratorService,
 } from "./orchestrator.service.js";
+import type { ConversationMemory } from "./conversation-memory.js";
 
 export interface ChatInput {
   readonly actor: AuthUser;
@@ -73,6 +74,35 @@ function conversationNotFoundError(): AppError {
     statusCode: 404,
     errorCode: ErrorCode.NOT_FOUND,
   });
+}
+
+function conversationMemoryOf(
+  orchestration: OrchestratorResult,
+  assistantMessage: string,
+): ConversationMemory | undefined {
+  if (
+    orchestration.intent !== "data_question" ||
+    orchestration.status !== "answered"
+  ) {
+    return undefined;
+  }
+
+  const queries =
+    orchestration.result.mode === "single"
+      ? [{ sql: orchestration.result.sql }]
+      : orchestration.result.steps.slice(0, 3).map((step) => ({
+          sql: step.sql,
+          purpose: step.purpose,
+        }));
+
+  return {
+    version: 1,
+    intent: "data_question",
+    question: orchestration.resolvedQuestion.slice(0, 500),
+    answerSummary: assistantMessage.slice(0, 500),
+    relevantViews: [...orchestration.result.relevantViews],
+    queries,
+  };
 }
 
 export class ChatService {
@@ -191,6 +221,7 @@ export class ChatService {
         message,
         empresaId,
         ...(conversation ? { history: conversation.history } : {}),
+        ...(conversation?.memory ? { memory: conversation.memory } : {}),
       });
     } catch (error) {
       if (error instanceof LlmProviderError) throw safeProviderError(error);
@@ -205,6 +236,10 @@ export class ChatService {
     assistantMessage: string;
     orchestration: OrchestratorResult;
   }): Promise<string> {
+    const memory = conversationMemoryOf(
+      params.orchestration,
+      params.assistantMessage,
+    );
     const savedId = await this.repository.saveExchange({
       ...params.scope,
       ...(params.conversationId
@@ -214,6 +249,7 @@ export class ChatService {
       assistantMessage: params.assistantMessage,
       intent: params.orchestration.intent,
       status: params.orchestration.status,
+      ...(memory ? { memory } : {}),
     });
 
     if (!savedId) {

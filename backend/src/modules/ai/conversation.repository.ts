@@ -1,6 +1,10 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../prisma/prisma.client.js";
 import type { ConversationTurn } from "./orchestrator-classifier.service.js";
+import {
+  memoryFromMetadata,
+  type ConversationMemory,
+} from "./conversation-memory.js";
 
 export interface ConversationScope {
   readonly empresaId: string;
@@ -10,6 +14,7 @@ export interface ConversationScope {
 export interface ConversationSnapshot {
   readonly id: string;
   readonly history: readonly ConversationTurn[];
+  readonly memory?: ConversationMemory;
 }
 
 export interface SaveConversationExchangeInput extends ConversationScope {
@@ -18,6 +23,7 @@ export interface SaveConversationExchangeInput extends ConversationScope {
   readonly assistantMessage: string;
   readonly intent: string;
   readonly status: string;
+  readonly memory?: ConversationMemory;
 }
 
 export interface ConversationRepositoryPort {
@@ -46,12 +52,17 @@ export class ConversationRepository implements ConversationRepositoryPort {
         mensagens: {
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           take: HISTORY_MESSAGE_LIMIT,
-          select: { papel: true, conteudo: true },
+          select: { papel: true, conteudo: true, metadados: true },
         },
       },
     });
 
     if (!conversation) return null;
+
+    const memory = conversation.mensagens
+      .filter((message) => message.papel === "ASSISTENTE")
+      .map((message) => memoryFromMetadata(message.metadados))
+      .find((item) => item !== null);
 
     return {
       id: conversation.id,
@@ -59,6 +70,7 @@ export class ConversationRepository implements ConversationRepositoryPort {
         role: message.papel === "USUARIO" ? "user" : "assistant",
         content: message.conteudo,
       })),
+      ...(memory ? { memory } : {}),
     };
   }
 
@@ -68,6 +80,7 @@ export class ConversationRepository implements ConversationRepositoryPort {
     const metadata = {
       status: input.status,
       intent: input.intent,
+      ...(input.memory ? { memory: input.memory } : {}),
     } satisfies Prisma.InputJsonObject;
 
     if (!input.conversationId) {

@@ -6,6 +6,7 @@ import type { OrchestratorClassifierService } from "./orchestrator-classifier.se
 import type { ConversationTurn } from "./orchestrator-classifier.service.js";
 import type { GenerationMetrics } from "./query-generation.service.js";
 import type { GeneratedReport, ReportAgent } from "./report-agent.service.js";
+import type { ConversationMemory } from "./conversation-memory.js";
 
 interface OrchestratorMetrics {
   readonly classificationMetrics: GenerationMetrics | null;
@@ -15,17 +16,20 @@ export interface OrchestratorInput {
   readonly message: string;
   readonly empresaId: string;
   readonly history?: readonly ConversationTurn[];
+  readonly memory?: ConversationMemory;
 }
 
 export type OrchestratorResult =
   | (OrchestratorMetrics & {
       readonly status: "answered";
       readonly intent: "data_question";
+      readonly resolvedQuestion: string;
       readonly result: Extract<QueryAgentResult, { status: "answered" }>;
     })
   | (OrchestratorMetrics & {
       readonly status: "refused";
       readonly intent: "data_question";
+      readonly resolvedQuestion: string;
       readonly result: Extract<QueryAgentResult, { status: "refused" }>;
     })
   | (OrchestratorMetrics & {
@@ -61,13 +65,16 @@ export class OrchestratorService {
     const classification = await this.classifier.classify({
       message: input.message,
       ...(input.history === undefined ? {} : { history: input.history }),
+      ...(input.memory === undefined ? {} : { memory: input.memory }),
     });
     const classificationMetrics = classification.metrics ?? null;
 
     switch (classification.intent) {
       case "data_question": {
+        const resolvedQuestion =
+          classification.contextualizedQuestion ?? input.message;
         const result = await this.queryAgent.query({
-          question: classification.contextualizedQuestion ?? input.message,
+          question: resolvedQuestion,
           empresaId: input.empresaId,
         });
 
@@ -75,6 +82,7 @@ export class OrchestratorService {
           return {
             status: "refused",
             intent: "data_question",
+            resolvedQuestion,
             result,
             classificationMetrics,
           };
@@ -83,6 +91,7 @@ export class OrchestratorService {
         return {
           status: "answered",
           intent: "data_question",
+          resolvedQuestion,
           result,
           classificationMetrics,
         };

@@ -251,7 +251,7 @@ describe("OrchestratorClassifierService", () => {
     expect(fake.getReceivedRequest()).toBeUndefined();
   });
 
-  it("considera somente os últimos dez turnos do histórico", async () => {
+  it("considera somente as últimas quatro trocas do histórico", async () => {
     const fake = createFakeProvider({
       intent: "data_question",
       contextualizedQuestion: "Quantas ordens estão abertas?",
@@ -272,7 +272,63 @@ describe("OrchestratorClassifierService", () => {
 
     const userPrompt = fake.getReceivedRequest()?.userPrompt;
 
-    expect(userPrompt).toContain(JSON.stringify(history.slice(-20)));
+    expect(userPrompt).toContain(JSON.stringify(history.slice(-8)));
     expect(userPrompt).not.toContain("mensagem-antiga");
+  });
+
+  it("envia a memória estruturada para contextualizar um follow-up", async () => {
+    const fake = createFakeProvider({
+      intent: "data_question",
+      contextualizedQuestion:
+        "Agrupe por status as ordens de serviço abertas da empresa.",
+      clarification: null,
+      refusalReason: null,
+    });
+    const classifier = new OrchestratorClassifierService(fake.provider);
+    const memory = {
+      version: 1 as const,
+      intent: "data_question" as const,
+      question: "Quantas ordens de serviço estão abertas?",
+      answerSummary: "Há cinco ordens abertas.",
+      relevantViews: ["OrdemServico" as const],
+      queries: [
+        {
+          sql: `SELECT COUNT(*) FROM ai."OrdemServico" WHERE "status" = 'ABERTA' LIMIT 1`,
+        },
+      ],
+    };
+
+    await classifier.classify({
+      message: "Agora separe por status.",
+      memory,
+    });
+
+    expect(fake.getReceivedRequest()?.userPrompt).toContain(
+      JSON.stringify(memory),
+    );
+  });
+
+  it("não trata follow-up com termo de domínio como pergunta independente", async () => {
+    const fake = createFakeProvider({
+      intent: "data_question",
+      contextualizedQuestion:
+        "Quais ordens de serviço abertas possuem prioridade crítica?",
+      clarification: null,
+      refusalReason: null,
+    });
+    const classifier = new OrchestratorClassifierService(fake.provider);
+
+    const classification = await classifier.classify({
+      message: "Mostre somente as de prioridade crítica.",
+      history: [
+        { role: "user", content: "Quantas ordens estão abertas?" },
+        { role: "assistant", content: "Há cinco ordens abertas." },
+      ],
+    });
+
+    expect(fake.getReceivedRequest()).toBeDefined();
+    expect(classification.contextualizedQuestion).toBe(
+      "Quais ordens de serviço abertas possuem prioridade crítica?",
+    );
   });
 });
