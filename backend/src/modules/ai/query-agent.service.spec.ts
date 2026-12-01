@@ -423,4 +423,51 @@ describe("QueryAgentService", () => {
       },
     ]);
   });
+
+  it("não chama o modelo de resposta no modo somente dados", async () => {
+    const generationService = {
+      generate: async () => ({
+        status: "generated" as const,
+        sql: `SELECT "codigo" FROM ai."Ativo" LIMIT 100`,
+        explanation: "Ativos.",
+        assumptions: [],
+        relevantViews: ["Ativo" as const],
+        validation: {
+          valid: true,
+          violations: [],
+          views: ["Ativo"],
+          limit: 100,
+        },
+        metrics: {
+          provider: "fake",
+          model: "fake-model",
+          latencyMs: 1,
+          inputTokens: null,
+          outputTokens: null,
+          totalTokens: null,
+        },
+      }),
+    } as unknown as QueryGenerationService;
+    const executor: QueryExecutor = {
+      execute: async () => ({
+        rows: [{ codigo: "AT-001" }],
+        rowCount: 1,
+        latencyMs: 2,
+      }),
+    };
+    const { answerer, calls } = setupAnswerer();
+
+    await expect(
+      new QueryAgentService(generationService, executor, answerer).query({
+        ...input,
+        responseMode: "data_only",
+      }),
+    ).resolves.toMatchObject({
+      status: "answered",
+      answer: "Dados consultados com sucesso.",
+      answerMetrics: null,
+      rowsUsed: [{ codigo: "AT-001" }],
+    });
+    expect(calls).toEqual([]);
+  });
 });

@@ -17,8 +17,13 @@ function filtersActiveAssets(sql: string): boolean {
 
 function asksForAssetTotal(question: string): boolean {
   const normalized = normalize(question);
+  const asksForCount =
+    /\b(quantos|quantidade|numero)\b/.test(normalized) ||
+    /\btotal\s+(?:de\s+)?ativos?\b/.test(normalized) ||
+    /\bativos?\s+(?:no\s+)?total\b/.test(normalized);
+
   return (
-    /\b(quantos|quantidade|numero|total)\b/.test(normalized) &&
+    asksForCount &&
     /\bativos?\b/.test(normalized) &&
     !/\b(inativos?|desativados?)\b/.test(normalized)
   );

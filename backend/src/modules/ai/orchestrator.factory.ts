@@ -34,7 +34,7 @@ export function createOrchestratorService(): OrchestratorService {
 
   const classifier = new OrchestratorClassifierService(orchestratorProvider);
 
-  const reportAgent = new ReportAgentService(primaryQueryProvider, queryAgent);
+  const reportAgent = new ReportAgentService(orchestratorProvider, queryAgent);
 
   return new OrchestratorService(classifier, queryAgent, reportAgent);
 }

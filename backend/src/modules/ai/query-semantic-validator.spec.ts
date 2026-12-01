@@ -31,6 +31,15 @@ describe("validateQuerySemantics", () => {
     ).toEqual([]);
   });
 
+  it("não confunde custo total por ativo com contagem total de ativos", () => {
+    expect(
+      validateQuerySemantics(
+        "Apresente o custo total de ordens de serviço por ativo.",
+        `SELECT a."codigo", SUM(o."custoTotal") AS "custoTotal" FROM ai."OrdemServico" o INNER JOIN ai."Ativo" a ON a."id" = o."ativoId" GROUP BY a."codigo" LIMIT 100`,
+      ),
+    ).toEqual([]);
+  });
+
   it("rejeita indisponibilidade definida como diferente de disponível", () => {
     expect(
       validateQuerySemantics(

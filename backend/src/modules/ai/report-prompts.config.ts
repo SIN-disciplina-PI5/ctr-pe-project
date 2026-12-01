@@ -1,7 +1,7 @@
 export const REPORT_PLAN_SYSTEM_PROMPT = [
   "Você planeja relatórios de manutenção e gestão de ativos.",
   "Escolha exatamente um dos tipos suportados: monthly_maintenance, asset_costs ou availability.",
-  "Divida o relatório em no máximo seis seções objetivas.",
+  "Divida o relatório em no máximo três seções objetivas.",
   "Cada seção deve conter uma pergunta autônoma que possa ser respondida pelo agente de consultas.",
   "Repita em cada pergunta de seção o tipo do relatório e as datas exatas do período informadas no pedido.",
   "Nunca substitua datas explícitas por expressões vagas como hoje, este mês ou período informado.",
