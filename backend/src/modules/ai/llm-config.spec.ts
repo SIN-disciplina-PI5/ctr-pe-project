@@ -2,6 +2,10 @@ import { describe, expect, it } from "@jest/globals";
 import {
   DEFAULT_GROQ_MODEL,
   DEFAULT_LLM_TIMEOUT_MS,
+  DEFAULT_LLM_MAX_CONCURRENCY,
+  DEFAULT_LLM_TRANSIENT_RETRIES,
+  DEFAULT_LLM_RETRY_BASE_DELAY_MS,
+  DEFAULT_LLM_RETRY_MAX_DELAY_MS,
   DEFAULT_ORCHESTRATOR_MODEL,
   loadLlmConfig,
   createLlmProvider,
@@ -16,6 +20,10 @@ describe("configuração do provedor LLM", () => {
       model: DEFAULT_GROQ_MODEL,
       orchestratorModel: DEFAULT_ORCHESTRATOR_MODEL,
       timeoutMs: DEFAULT_LLM_TIMEOUT_MS,
+      maxConcurrency: DEFAULT_LLM_MAX_CONCURRENCY,
+      transientRetries: DEFAULT_LLM_TRANSIENT_RETRIES,
+      retryBaseDelayMs: DEFAULT_LLM_RETRY_BASE_DELAY_MS,
+      retryMaxDelayMs: DEFAULT_LLM_RETRY_MAX_DELAY_MS,
     });
   });
 
@@ -26,12 +34,20 @@ describe("configuração do provedor LLM", () => {
         GROQ_MODEL: "modelo-alternativo",
         GROQ_ORCHESTRATOR_MODEL: "modelo-orquestrador",
         AI_LLM_TIMEOUT_MS: "15000",
+        AI_LLM_MAX_CONCURRENCY: "2",
+        AI_LLM_TRANSIENT_RETRIES: "2",
+        AI_LLM_RETRY_BASE_DELAY_MS: "500",
+        AI_LLM_RETRY_MAX_DELAY_MS: "10000",
       }),
     ).toEqual({
       apiKey: "test-key",
       model: "modelo-alternativo",
       orchestratorModel: "modelo-orquestrador",
       timeoutMs: 15_000,
+      maxConcurrency: 2,
+      transientRetries: 2,
+      retryBaseDelayMs: 500,
+      retryMaxDelayMs: 10_000,
     });
   });
 

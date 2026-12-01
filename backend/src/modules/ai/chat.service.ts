@@ -46,6 +46,16 @@ function assistantMessageOf(result: OrchestratorResult): string {
 }
 
 function safeProviderError(error: LlmProviderError): AppError {
+  if (error.code === "RATE_LIMITED") {
+    return new AppError({
+      message:
+        "O serviço de IA está temporariamente ocupado. Aguarde um pouco e tente novamente.",
+      statusCode: 503,
+      errorCode: ErrorCode.INTERNAL_SERVER_ERROR,
+      details: { providerErrorCode: error.code },
+    });
+  }
+
   return new AppError({
     message:
       error.code === "TIMEOUT"

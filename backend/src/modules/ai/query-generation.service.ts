@@ -78,6 +78,12 @@ function metricsOf<T>(
   };
 }
 
+function providerStatusCode(error: LlmProviderError): number {
+  if (error.code === "TIMEOUT") return 504;
+  if (error.code === "RATE_LIMITED") return 503;
+  return 502;
+}
+
 function canAttemptValidationCorrection(
   validation: SqlValidationResult,
 ): boolean {
@@ -170,7 +176,7 @@ export class QueryGenerationService {
       if (error instanceof LlmProviderError) {
         throw new AppError({
           message: error.message,
-          statusCode: error.code === "TIMEOUT" ? 504 : 502,
+          statusCode: providerStatusCode(error),
           errorCode: ErrorCode.INTERNAL_SERVER_ERROR,
           details: { providerErrorCode: error.code },
         });
@@ -347,7 +353,7 @@ export class QueryGenerationService {
       if (error instanceof LlmProviderError) {
         throw new AppError({
           message: "Não foi possível corrigir a consulta com segurança.",
-          statusCode: error.code === "TIMEOUT" ? 504 : 502,
+          statusCode: providerStatusCode(error),
           errorCode: ErrorCode.INTERNAL_SERVER_ERROR,
           details: { providerErrorCode: error.code },
         });

@@ -258,6 +258,25 @@ describe("QueryGenerationService", () => {
     });
   });
 
+  it("informa indisponibilidade temporária quando os modelos atingem o limite", async () => {
+    const provider = new FakeProvider(
+      null,
+      new LlmProviderError(
+        "RATE_LIMITED",
+        "O serviço de IA está temporariamente ocupado. Aguarde um pouco e tente novamente.",
+      ),
+    );
+
+    await expect(
+      new QueryGenerationService(provider).generate(input),
+    ).rejects.toMatchObject({
+      statusCode: 503,
+      message:
+        "O serviço de IA está temporariamente ocupado. Aguarde um pouco e tente novamente.",
+      details: { providerErrorCode: "RATE_LIMITED" },
+    });
+  });
+
   it("usa AppError verificável nas violações de segurança", async () => {
     const provider = new FakeProvider({
       type: "query",

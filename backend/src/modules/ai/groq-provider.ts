@@ -15,6 +15,7 @@ import {
   type StructuredGenerationRequest,
   type StructuredGenerationResult,
 } from "./llm-provider.js";
+import type { LlmRequestLimiter } from "./llm-request-limiter.js";
 
 type GroqClient = Pick<Groq, "chat">;
 
@@ -25,10 +26,17 @@ export interface GroqProviderOptions {
   readonly client?: GroqClient;
   readonly observer?: LlmObserver;
   readonly now?: () => number;
+  readonly limiter?: LlmRequestLimiter;
+  readonly transientRetries?: number;
+  readonly retryBaseDelayMs?: number;
+  readonly retryMaxDelayMs?: number;
+  readonly sleep?: (delayMs: number) => Promise<void>;
 }
 
 const ERROR_MESSAGES: Record<LlmProviderErrorCode, string> = {
   TIMEOUT: "O provedor de IA excedeu o tempo limite.",
+  RATE_LIMITED:
+    "O serviço de IA está temporariamente ocupado. Aguarde um pouco e tente novamente.",
   EMPTY_RESPONSE: "O provedor de IA retornou uma resposta vazia.",
   INVALID_RESPONSE: "O provedor de IA retornou uma resposta inválida.",
   PROVIDER_ERROR: "Não foi possível obter resposta do provedor de IA.",
@@ -36,6 +44,9 @@ const ERROR_MESSAGES: Record<LlmProviderErrorCode, string> = {
 
 function classifyError(error: unknown): LlmProviderErrorCode {
   if (error instanceof LlmProviderError) return error.code;
+  if (error instanceof APIError && error.status === 429) {
+    return "RATE_LIMITED";
+  }
   if (
     error instanceof APIConnectionTimeoutError ||
     error instanceof APIUserAbortError
@@ -118,6 +129,21 @@ function providerMetadataOf(error: unknown): LlmProviderErrorMetadata | null {
   };
 }
 
+function isTransientError(error: unknown): boolean {
+  if (
+    error instanceof APIConnectionTimeoutError ||
+    error instanceof APIUserAbortError
+  ) {
+    return true;
+  }
+  if (!(error instanceof APIError)) return false;
+  return error.status === 429 || (error.status !== undefined && error.status >= 500);
+}
+
+function defaultSleep(delayMs: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, delayMs));
+}
+
 function normalizeJsonSchemaForGroq<T>(value: T): T {
   if (Array.isArray(value)) {
     return value.map(normalizeJsonSchemaForGroq) as T;
@@ -183,6 +209,11 @@ export class GroqProvider implements LlmProvider {
   private readonly client: GroqClient;
   private readonly observer: LlmObserver | undefined;
   private readonly now: () => number;
+  private readonly limiter: LlmRequestLimiter | undefined;
+  private readonly transientRetries: number;
+  private readonly retryBaseDelayMs: number;
+  private readonly retryMaxDelayMs: number;
+  private readonly sleep: (delayMs: number) => Promise<void>;
 
   constructor(private readonly options: GroqProviderOptions) {
     if (!options.apiKey.trim()) {
@@ -194,16 +225,27 @@ export class GroqProvider implements LlmProvider {
     if (!Number.isInteger(options.timeoutMs) || options.timeoutMs <= 0) {
       throw new Error("O timeout do provedor deve ser um inteiro positivo.");
     }
+    if (
+      options.transientRetries !== undefined &&
+      (!Number.isInteger(options.transientRetries) || options.transientRetries < 0)
+    ) {
+      throw new Error("A quantidade de retries deve ser um inteiro não negativo.");
+    }
 
     this.client =
       options.client ??
       new Groq({
         apiKey: options.apiKey,
         timeout: options.timeoutMs,
-        maxRetries: 2,
+        maxRetries: 0,
       });
     this.observer = options.observer;
     this.now = options.now ?? performance.now.bind(performance);
+    this.limiter = options.limiter;
+    this.transientRetries = options.transientRetries ?? 0;
+    this.retryBaseDelayMs = options.retryBaseDelayMs ?? 1_000;
+    this.retryMaxDelayMs = options.retryMaxDelayMs ?? 15_000;
+    this.sleep = options.sleep ?? defaultSleep;
   }
 
   async generateStructured<TSchema extends ZodType>(
@@ -215,8 +257,9 @@ export class GroqProvider implements LlmProvider {
       const preparedSchema = prepareJsonSchemaForGroq(
         z.toJSONSchema(request.schema),
       );
-      const completion = await this.client.chat.completions.create(
-        {
+      const requestCompletion = () =>
+        this.client.chat.completions.create(
+          {
           model: this.options.model,
           temperature: 0,
           messages: [
@@ -231,12 +274,13 @@ export class GroqProvider implements LlmProvider {
               schema: preparedSchema.schema,
             },
           },
-        },
-        {
-          timeout: this.options.timeoutMs,
-          maxRetries: 2,
-        },
-      );
+          },
+          {
+            timeout: this.options.timeoutMs,
+            maxRetries: 0,
+          },
+        );
+      const completion = await this.executeWithRetry(requestCompletion);
 
       const content = completion.choices[0]?.message.content;
       if (!content) {
@@ -298,6 +342,29 @@ export class GroqProvider implements LlmProvider {
         cause: error,
         ...(providerMetadata === null ? {} : { providerMetadata }),
       });
+    }
+  }
+
+  private async executeWithRetry<T>(task: () => Promise<T>): Promise<T> {
+    let attempt = 0;
+
+    while (true) {
+      try {
+        return await (this.limiter ? this.limiter.run(task) : task());
+      } catch (error) {
+        if (attempt >= this.transientRetries || !isTransientError(error)) {
+          throw error;
+        }
+
+        const retryAfter = providerMetadataOf(error)?.retryAfterMs;
+        const exponentialDelay = this.retryBaseDelayMs * 2 ** attempt;
+        const delayMs = Math.min(
+          retryAfter ?? exponentialDelay,
+          this.retryMaxDelayMs,
+        );
+        attempt += 1;
+        await this.sleep(delayMs);
+      }
     }
   }
 
