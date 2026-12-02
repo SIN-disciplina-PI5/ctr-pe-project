@@ -6,8 +6,6 @@ import type { BarDatum } from "@/components/charts/bar-chart";
 import { BotaoAtualizar } from "@/components/charts/botao-atualizar";
 import { ChartCard } from "@/components/charts/chart-card";
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
-import { ColumnChart } from "@/components/charts/column-chart";
-import { DonutChart } from "@/components/charts/donut-chart";
 import { StatCard } from "@/components/charts/stat-card";
 import { Text } from "@/components/ui/text";
 import {
@@ -16,7 +14,105 @@ import {
 } from "@/features/dashboard/dashboard.hooks";
 import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { useSelectedEmpresaId } from "@/hooks/use-selected-empresa";
+import { corDoRotulo } from "@/lib/chart-colors";
 import { formatRotulo } from "@/lib/formatters";
+
+const CARD_TITLE_CLASS =
+  "text-xl font-bold uppercase tracking-wide text-zinc-950";
+
+function ajustarCorEscura(cor: string, label: string): string {
+  const normalizado = label.toLowerCase();
+  const hex = cor.trim().toLowerCase();
+
+  if (
+    normalizado.includes("dispon") ||
+    normalizado.includes("verde") ||
+    hex.includes("22c55e") ||
+    hex.includes("16a34a") ||
+    hex.includes("10b981") ||
+    hex.includes("059669") ||
+    hex.includes("4ade80") ||
+    hex.includes("86efac")
+  ) {
+    return "#14532D";
+  }
+
+  if (
+    normalizado.includes("aguard") ||
+    normalizado.includes("azul") ||
+    normalizado.includes("peça") ||
+    normalizado.includes("peca") ||
+    hex.includes("3b82f6") ||
+    hex.includes("2563eb") ||
+    hex.includes("60a5fa") ||
+    hex.includes("93c5fd") ||
+    hex.includes("0284c7") ||
+    hex.includes("0ea5e9")
+  ) {
+    return "#1E3A8A";
+  }
+
+  return cor;
+}
+
+function BarrasProporcionais({
+  data,
+  emptyMessage = "Sem dados para exibir.",
+}: {
+  data: BarDatum[];
+  emptyMessage?: string;
+}) {
+  const total = data.reduce((soma, item) => soma + item.value, 0);
+
+  if (data.length === 0 || total === 0) {
+    return (
+      <Text className="text-base font-normal text-zinc-700">{emptyMessage}</Text>
+    );
+  }
+
+  return (
+    <View className="gap-5 py-1">
+      {data.map((item, indice) => {
+        const pct = Math.round((item.value / total) * 100);
+        const corBase = corDoRotulo(item.label, indice);
+        const cor = ajustarCorEscura(corBase, item.label);
+
+        return (
+          <View key={item.label} className="gap-2.5">
+            <View className="flex-row items-baseline justify-between gap-3">
+              <View className="flex-row items-center gap-3">
+                <View
+                  style={{ width: 15, height: 15, backgroundColor: cor }}
+                  className="rounded-none"
+                />
+                <Text className="text-lg font-bold text-zinc-900">
+                  {item.label}
+                </Text>
+              </View>
+
+              <Text className="text-xl font-bold text-zinc-950">
+                {item.value}{" "}
+                <Text className="text-base font-semibold text-zinc-600">
+                  ({pct}%)
+                </Text>
+              </Text>
+            </View>
+
+            <View className="h-7 w-full overflow-hidden rounded-none border border-zinc-300 bg-zinc-100">
+              <View
+                style={{
+                  width: `${Math.max(pct, item.value > 0 ? 4 : 0)}%`,
+                  backgroundColor: cor,
+                }}
+                className="h-full rounded-none"
+              />
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 export default function IndicadoresScreen() {
   const empresaId = useSelectedEmpresaId();
@@ -43,7 +139,7 @@ export default function IndicadoresScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-background">
+      <View className="flex-1 bg-background p-5 md:p-6">
         <ChartSkeleton />
       </View>
     );
@@ -52,20 +148,22 @@ export default function IndicadoresScreen() {
   if (isError) {
     return (
       <View className="flex-1 items-center justify-center bg-background px-6">
-        <Text className="text-xl font-semibold text-foreground">
-          Erro ao carregar
-        </Text>
-        <Text className="mt-2 text-center text-muted-foreground">
-          Não foi possível buscar os indicadores.
-        </Text>
-        <Pressable
-          onPress={atualizar}
-          className="mt-4 h-10 items-center justify-center rounded-md bg-primary px-5"
-        >
-          <Text className="font-medium text-primary-foreground">
-            Tentar novamente
+        <View className="w-full max-w-md items-center rounded-none border border-zinc-300 border-t-[3px] border-t-brand bg-white p-6">
+          <Text className="text-xl font-bold uppercase tracking-wide text-zinc-950">
+            Erro ao carregar
           </Text>
-        </Pressable>
+          <Text className="mt-2 text-center text-sm font-normal text-zinc-700">
+            Não foi possível buscar os indicadores.
+          </Text>
+          <Pressable
+            onPress={atualizar}
+            className="mt-5 h-10 items-center justify-center rounded-none border border-brand bg-brand px-5 hover:bg-brand/90 active:bg-brand/80"
+          >
+            <Text className="text-xs font-bold uppercase tracking-wider text-white">
+              Tentar novamente
+            </Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -91,16 +189,18 @@ export default function IndicadoresScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="gap-4 px-4 py-6"
+      contentContainerClassName="min-h-full w-full"
       refreshControl={
         <RefreshControl refreshing={atualizando} onRefresh={atualizar} />
       }
     >
-      <View className="mx-auto w-full max-w-5xl gap-4">
-        <View className="flex-row flex-wrap items-start justify-between gap-3">
-          <View className="gap-1">
-            <Text className="text-2xl font-bold text-foreground">Indicadores</Text>
-            <Text className="text-sm text-muted-foreground">
+      <View className="w-full flex-1">
+        <View className="min-h-[88px] flex-row flex-wrap items-center justify-between gap-4 rounded-none border-b border-zinc-300 border-t-[3px] border-t-brand bg-white px-6 py-4">
+          <View className="justify-center">
+            <Text className="text-2xl font-bold uppercase tracking-wide text-zinc-950">
+              Indicadores
+            </Text>
+            <Text className="mt-1 text-sm font-normal text-zinc-700">
               Distribuição de ativos e ordens de serviço.
             </Text>
           </View>
@@ -111,36 +211,58 @@ export default function IndicadoresScreen() {
           />
         </View>
 
-        <View className="flex-row flex-wrap gap-3">
-          <StatCard label="Ativos cadastrados" value={totalAtivos} icon={Boxes} />
-          <StatCard label="Ordens de serviço" value={totalOs} icon={ClipboardList} />
-        </View>
-
-        <View className="flex-row flex-wrap gap-4">
-          <View className="min-w-[300px] flex-1">
-            <ChartCard title="Ativos por status" subtitle="Situação atual dos ativos">
-              <DonutChart data={porStatus} centerValue={totalAtivos} centerLabel="ativos" />
-            </ChartCard>
+        <View className="w-full flex-1 gap-5 px-5 py-5 md:px-6">
+          <View className="flex-row flex-wrap gap-4">
+            <StatCard label="Ativos cadastrados" value={totalAtivos} icon={Boxes} />
+            <StatCard label="Ordens de serviço" value={totalOs} icon={ClipboardList} />
           </View>
 
-          <View className="min-w-[300px] flex-1">
-            <ChartCard title="O.S. por tipo" subtitle="Tipos de manutenção">
-              <DonutChart data={porTipo} centerValue={totalOs} centerLabel="ordens" />
-            </ChartCard>
-          </View>
-        </View>
+          <View className="flex-row flex-wrap gap-5">
+            <View className="min-w-[340px] flex-1">
+              <ChartCard
+                title={
+                  <Text className={CARD_TITLE_CLASS}>Ativos por status</Text>
+                }
+                subtitle={`Situação atual · ${totalAtivos} ativos`}
+              >
+                <BarrasProporcionais data={porStatus} />
+              </ChartCard>
+            </View>
 
-        <View className="flex-row flex-wrap gap-4">
-          <View className="min-w-[300px] flex-1">
-            <ChartCard title="Ativos por criticidade">
-              <ColumnChart data={porCriticidade} />
-            </ChartCard>
+            <View className="min-w-[340px] flex-1">
+              <ChartCard
+                title={
+                  <Text className={CARD_TITLE_CLASS}>O.S. por tipo</Text>
+                }
+                subtitle={`Tipos de manutenção · ${totalOs} ordens`}
+              >
+                <BarrasProporcionais data={porTipo} />
+              </ChartCard>
+            </View>
           </View>
 
-          <View className="min-w-[300px] flex-1">
-            <ChartCard title="O.S. por prioridade">
-              <ColumnChart data={porPrioridade} />
-            </ChartCard>
+          <View className="flex-row flex-wrap gap-5">
+            <View className="min-w-[340px] flex-1">
+              <ChartCard
+                title={
+                  <Text className={CARD_TITLE_CLASS}>Ativos por criticidade</Text>
+                }
+                subtitle="Distribuição por severidade"
+              >
+                <BarrasProporcionais data={porCriticidade} />
+              </ChartCard>
+            </View>
+
+            <View className="min-w-[340px] flex-1">
+              <ChartCard
+                title={
+                  <Text className={CARD_TITLE_CLASS}>O.S. por prioridade</Text>
+                }
+                subtitle="Distribuição por urgência"
+              >
+                <BarrasProporcionais data={porPrioridade} />
+              </ChartCard>
+            </View>
           </View>
         </View>
       </View>

@@ -2,28 +2,37 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
 
 type ChartCardProps = {
   title: string;
   subtitle?: string;
-  action?: ReactNode;
   children: ReactNode;
+  className?: string;
 };
 
-// Cartão padrão que envolve cada gráfico ou lista, com título, subtítulo e ação.
-export function ChartCard({ title, subtitle, action, children }: ChartCardProps) {
+export function ChartCard({
+  title,
+  subtitle,
+  children,
+  className,
+}: ChartCardProps) {
   return (
-    <View className="rounded-2xl border border-border bg-card p-5">
-      <View className="mb-4 flex-row items-start justify-between gap-3">
-        <View className="flex-1">
-          <Text className="text-base font-semibold tracking-tight text-foreground">
-            {title}
+    <View
+      className={cn(
+        "rounded-none border border-zinc-300 bg-white p-5",
+        className,
+      )}
+    >
+      <View className="mb-3.5">
+        <Text className="text-base font-extrabold uppercase tracking-wider text-zinc-950">
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text className="mt-1 text-sm font-medium text-zinc-600">
+            {subtitle}
           </Text>
-          {subtitle ? (
-            <Text className="mt-0.5 text-xs text-muted-foreground">{subtitle}</Text>
-          ) : null}
-        </View>
-        {action}
+        ) : null}
       </View>
       {children}
     </View>

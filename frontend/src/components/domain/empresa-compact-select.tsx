@@ -82,13 +82,13 @@ export function EmpresaCompactSelect({ variant = "default" }: EmpresaCompactSele
             <SelectTrigger
                 className={
                     naSidebar
-                        ? "h-11 w-full max-w-full rounded-xl border-white/10 bg-white/5 dark:bg-white/5"
-                        : "h-9 w-full max-w-[220px]"
+                        ? "h-11 w-full max-w-full rounded-none border-zinc-700 bg-[#1D1D21] hover:border-brand hover:bg-zinc-900 dark:bg-[#1D1D21]"
+                        : "h-9 w-full max-w-[220px] rounded-none"
                 }
             >
                 {naSidebar ? (
                     <Text
-                        className="flex-1 text-sm text-zinc-100"
+                        className="flex-1 text-sm font-bold text-white"
                         numberOfLines={1}
                     >
                         {selectedOption?.label ?? "Empresa"}
@@ -97,11 +97,35 @@ export function EmpresaCompactSelect({ variant = "default" }: EmpresaCompactSele
                     <SelectValue className="flex-1" placeholder="Empresa" />
                 )}
             </SelectTrigger>
-            <SelectContent insets={contentInsets}>
+            <SelectContent
+                insets={contentInsets}
+                className={
+                    naSidebar
+                        ? "rounded-none border-zinc-700 bg-[#1D1D21]"
+                        : "rounded-none"
+                }
+            >
                 <SelectGroup>
-                    <SelectLabel>Empresa</SelectLabel>
+                    <SelectLabel className={naSidebar ? "font-bold uppercase tracking-wider text-zinc-300" : undefined}>
+                        Empresa
+                    </SelectLabel>
                     {options.map((option) => (
-                        <SelectItem key={option.value} label={option.label} value={option.value}>
+                        <SelectItem
+                            key={option.value}
+                            label={option.label}
+                            value={option.value}
+                            className={
+                                naSidebar
+                                    ? "rounded-none py-2.5 hover:bg-brand focus:bg-brand active:bg-brand"
+                                    : "rounded-none"
+                            }
+                            textClassName={
+                                naSidebar
+                                    ? "font-semibold text-white group-focus:text-white group-active:text-white"
+                                    : undefined
+                            }
+                            indicatorClassName={naSidebar ? "text-white" : undefined}
+                        >
                             {option.label}
                         </SelectItem>
                     ))}

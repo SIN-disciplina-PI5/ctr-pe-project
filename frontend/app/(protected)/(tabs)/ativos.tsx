@@ -20,8 +20,10 @@ export default function AtivosScreen() {
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-background px-6">
-        <ActivityIndicator />
-        <Text className="mt-3 text-muted-foreground">Carregando ativos...</Text>
+        <ActivityIndicator color="#18181B" />
+        <Text className="mt-3 text-base font-bold text-zinc-900">
+          Carregando ativos...
+        </Text>
       </View>
     );
   }
@@ -29,71 +31,97 @@ export default function AtivosScreen() {
   if (isError) {
     return (
       <View className="flex-1 items-center justify-center bg-background px-6">
-        <Text className="text-xl font-semibold">Erro ao carregar ativos</Text>
-        <Text className="mt-2 text-center text-muted-foreground">
+        <Text className="text-xl font-black text-zinc-950">
+          Erro ao carregar ativos
+        </Text>
+        <Text className="mt-2 text-center text-sm font-semibold text-zinc-700">
           Não foi possível buscar os ativos cadastrados.
         </Text>
-        <Button className="mt-4" onPress={() => refetch()}>
-          <Text>Tentar novamente</Text>
+        <Button
+          className="mt-4 rounded-none border border-brand bg-brand px-5 py-2.5"
+          onPress={() => refetch()}
+        >
+          <Text className="text-sm font-extrabold text-white">
+            Tentar novamente
+          </Text>
         </Button>
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-background px-4 py-6">
-      <View className="mb-4 flex-row items-center justify-between gap-4">
-        <View className="flex-1">
-          <Text className="text-2xl font-bold">Ativos</Text>
-          <Text className="text-sm text-muted-foreground">
+    <View className="flex-1 bg-background">
+      <View className="min-h-[84px] flex-row flex-wrap items-center justify-between gap-4 rounded-none border-b border-zinc-300 border-t-[3px] border-t-brand bg-white px-6 py-4">
+        <View className="flex-1 justify-center">
+          <Text className="text-2xl font-black uppercase tracking-wide text-zinc-950">
+            Ativos
+          </Text>
+          <Text className="mt-1 text-sm font-semibold text-zinc-700">
             Máquinas, caminhões e equipamentos cadastrados.
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2">
-          <Button variant="outline" onPress={() => router.push("/ativos/qr-scan")}>
-            <Text>Ler QR</Text>
+        <View className="flex-row flex-wrap items-center gap-2.5">
+          <Button
+            variant="outline"
+            className="rounded-none border-zinc-300 bg-white px-4 py-2.5 hover:border-brand hover:bg-zinc-50"
+            onPress={() => router.push("/ativos/qr-scan")}
+          >
+            <Text className="text-sm font-extrabold uppercase tracking-wider text-zinc-900">
+              Ler QR
+            </Text>
           </Button>
           <PermissionGate permission="assetsManage">
-            <Button onPress={() => router.push("/ativos/novo")}>
-              <Text>Novo</Text>
+            <Button
+              className="rounded-none border border-brand bg-brand px-5 py-2.5 hover:bg-brand/90"
+              onPress={() => router.push("/ativos/novo")}
+            >
+              <Text className="text-sm font-extrabold uppercase tracking-wider text-white">
+                Novo
+              </Text>
             </Button>
           </PermissionGate>
         </View>
       </View>
 
-      <View className="mb-4">
-        <Input
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Buscar por nome ou código..."
+      <View className="flex-1 px-5 py-5 md:px-6">
+        <View className="mb-4">
+          <Input
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Buscar por nome ou código..."
+            className="h-12 rounded-none border-zinc-300 bg-white px-4 text-base font-medium text-zinc-950"
+          />
+        </View>
+
+        <FlatList
+          data={ativos ?? []}
+          keyExtractor={(item) => item.id}
+          contentContainerClassName="gap-3.5 pb-8"
+          renderItem={({ item }) => (
+            <AtivoCard
+              ativo={item}
+              onPress={() => router.push(`/ativos/${item.id}`)}
+            />
+          )}
+          ListEmptyComponent={
+            search ? (
+              <EmptyState
+                icon={SearchX}
+                title="Nenhum ativo encontrado"
+                description={`Nada corresponde a "${search}".`}
+                actionLabel="Limpar busca"
+                onAction={() => setSearch("")}
+              />
+            ) : (
+              <EmptyState
+                title="Nenhum ativo cadastrado"
+                description="Cadastre o primeiro ativo para começar."
+              />
+            )
+          }
         />
       </View>
-
-      <FlatList
-        data={ativos ?? []}
-        keyExtractor={(item) => item.id}
-        contentContainerClassName="gap-3 pb-8"
-        renderItem={({ item }) => (
-          <AtivoCard ativo={item} onPress={() => router.push(`/ativos/${item.id}`)} />
-        )}
-        ListEmptyComponent={
-          search ? (
-            <EmptyState
-              icon={SearchX}
-              title="Nenhum ativo encontrado"
-              description={`Nada corresponde a "${search}".`}
-              actionLabel="Limpar busca"
-              onAction={() => setSearch("")}
-            />
-          ) : (
-            <EmptyState
-              title="Nenhum ativo cadastrado"
-              description="Cadastre o primeiro ativo para começar."
-            />
-          )
-        }
-      />
     </View>
   );
 }

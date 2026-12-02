@@ -1,9 +1,8 @@
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { FileText, Plus } from "lucide-react-native";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
@@ -21,6 +20,7 @@ import {
   UserMessage,
 } from "@/features/assistente/components/chat-messages";
 import { useSelectedEmpresaId } from "@/hooks/use-selected-empresa";
+import { cn } from "@/lib/utils";
 
 function errorMessageOf(error: unknown): string {
   if (
@@ -113,39 +113,48 @@ export default function AssistenteScreen() {
   const canSend = Boolean(input.trim()) && !isInputDisabled;
 
   return (
-    <View className="min-h-0 flex-1 bg-background px-4 py-4 lg:px-8 lg:py-6">
-      <View className="mx-auto min-h-0 w-full max-w-6xl flex-1 gap-3 lg:gap-4">
-        <View className="flex-row items-center justify-between gap-4">
-          <View className="min-w-0 flex-1 gap-0.5">
-            <Text className="text-xl font-bold text-foreground lg:text-2xl">
-              Assistente
-            </Text>
-            <Text className="text-xs text-muted-foreground lg:text-sm">
-              Consulte os dados de manutenção da empresa selecionada.
-            </Text>
-          </View>
-          <View className="flex-row flex-wrap justify-end gap-2">
-            <Button
-              accessibilityLabel="Abrir relatórios"
-              variant="outline"
-              onPress={() => router.push("/relatorios")}
-            >
-              <Icon as={FileText} size={16} className="text-foreground" />
-              <Text>Relatórios</Text>
-            </Button>
-            <Button variant="outline" onPress={resetConversation}>
-              <Icon as={Plus} size={16} className="text-foreground" />
-              <Text>Nova conversa</Text>
-            </Button>
-          </View>
+    <View className="min-h-0 flex-1 bg-background">
+      <View className="min-h-[84px] flex-row flex-wrap items-center justify-between gap-4 rounded-none border-b border-zinc-300 border-t-[3px] border-t-brand bg-white px-6 py-4">
+        <View className="justify-center">
+          <Text className="text-2xl font-bold uppercase tracking-wide text-zinc-950">
+            Assistente
+          </Text>
+          <Text className="mt-1 text-sm font-normal text-zinc-700">
+            Consulte os dados de manutenção da empresa selecionada.
+          </Text>
         </View>
 
-        <Card className="min-h-0 flex-1 overflow-hidden py-0">
+        <View className="flex-row flex-wrap items-center gap-2.5">
+          <Pressable
+            accessibilityLabel="Abrir relatórios"
+            onPress={() => router.push("/relatorios")}
+            className="flex-row items-center gap-2 rounded-none border border-zinc-300 bg-white px-4 py-2.5 hover:bg-zinc-100 active:bg-zinc-200"
+          >
+            <Icon as={FileText} size={18} className="text-zinc-950" />
+            <Text className="text-sm font-bold uppercase tracking-wider text-zinc-950">
+              Relatórios
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={resetConversation}
+            className="flex-row items-center gap-2 rounded-none border border-brand bg-brand px-4 py-2.5 hover:bg-brand/90 active:bg-brand/80"
+          >
+            <Icon as={Plus} size={18} className="text-white" />
+            <Text className="text-sm font-bold uppercase tracking-wider text-white">
+              Nova conversa
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View className="min-h-0 w-full flex-1 gap-3.5 px-5 py-5 md:px-6">
+        <Card className="min-h-0 flex-1 overflow-hidden rounded-none border border-zinc-300 bg-white py-0">
           <CardContent className="min-h-0 flex-1 px-0 py-0">
             <ScrollView
               ref={scrollRef}
               className="min-h-0 flex-1"
-              contentContainerClassName="flex-grow gap-3 px-4 py-4 lg:px-6"
+              contentContainerClassName="flex-grow gap-4 px-5 py-5 md:px-7"
               onContentSizeChange={() =>
                 scrollRef.current?.scrollToEnd({ animated: true })
               }
@@ -171,13 +180,13 @@ export default function AssistenteScreen() {
         </Card>
 
         {error ? (
-          <View className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2">
-            <Text className="text-sm text-destructive">{error}</Text>
+          <View className="rounded-none border border-red-600/40 bg-red-600/10 px-4 py-3">
+            <Text className="text-sm font-bold text-red-700">{error}</Text>
           </View>
         ) : null}
 
         {!empresaId ? (
-          <Text className="text-sm text-destructive">
+          <Text className={cn("text-sm font-bold text-red-700")}>
             Selecione uma empresa antes de iniciar a conversa.
           </Text>
         ) : null}

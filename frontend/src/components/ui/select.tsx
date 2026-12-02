@@ -142,9 +142,14 @@ function SelectLabel({
 
 function SelectItem({
   className,
+  textClassName,
+  indicatorClassName,
   children,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Item>) {
+}: React.ComponentProps<typeof SelectPrimitive.Item> & {
+  textClassName?: string;
+  indicatorClassName?: string;
+}) {
   return (
     <SelectPrimitive.Item
       className={cn(
@@ -158,10 +163,18 @@ function SelectItem({
       {...props}>
       <View className="absolute right-2 flex size-3.5 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          <Icon as={Check} className="text-muted-foreground size-4 shrink-0" />
+          <Icon
+            as={Check}
+            className={cn('text-muted-foreground size-4 shrink-0', indicatorClassName)}
+          />
         </SelectPrimitive.ItemIndicator>
       </View>
-      <SelectPrimitive.ItemText className="text-foreground group-active:text-accent-foreground select-none text-sm" />
+      <SelectPrimitive.ItemText
+        className={cn(
+          'text-foreground group-active:text-accent-foreground select-none text-sm',
+          textClassName
+        )}
+      />
     </SelectPrimitive.Item>
   );
 }
@@ -182,10 +195,6 @@ function SelectSeparator({
   );
 }
 
-/**
- * @platform Web only
- * Returns null on native platforms
- */
 function SelectScrollUpButton({
   className,
   ...props
@@ -202,10 +211,6 @@ function SelectScrollUpButton({
   );
 }
 
-/**
- * @platform Web only
- * Returns null on native platforms
- */
 function SelectScrollDownButton({
   className,
   ...props
@@ -221,8 +226,6 @@ function SelectScrollDownButton({
     </SelectPrimitive.ScrollDownButton>
   );
 }
-
-
 
 export {
   Select,

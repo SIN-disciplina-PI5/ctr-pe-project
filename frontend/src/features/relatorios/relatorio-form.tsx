@@ -1,13 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef } from "react";
-import { useForm } from "react-hook-form";
-import { View } from "react-native";
+import { Controller, useForm } from "react-hook-form";
+import { Pressable, View } from "react-native";
 
-import { ChipsField } from "@/components/forms/chips-field";
 import { ControlledInput } from "@/components/forms/form-field";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
 import { notify } from "@/store/toast-store";
 
 import { useSolicitarRelatorio } from "./relatorios.hooks";
@@ -47,6 +46,62 @@ const DEFAULT_VALUES: ReportFormInput = {
   fim: "",
   pedido: "",
 };
+
+function RetoOpcoesField<T extends string>({
+  control,
+  name,
+  label,
+  options,
+  labels,
+}: {
+  control: ReturnType<typeof useForm<ReportFormInput>>["control"];
+  name: "tipo" | "periodo";
+  label: string;
+  options: T[];
+  labels: Record<T, string>;
+}) {
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field: { value, onChange } }) => (
+        <View className="gap-2">
+          <Text className="text-sm font-bold uppercase tracking-wide text-zinc-900">
+            {label}
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {options.map((option) => {
+              const selecionado = value === option;
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: selecionado }}
+                  onPress={() => onChange(option)}
+                  className={cn(
+                    "rounded-none border px-4 py-2",
+                    selecionado
+                      ? "border-brand bg-brand"
+                      : "border-zinc-300 bg-zinc-50 hover:bg-zinc-100",
+                  )}
+                >
+                  <Text
+                    className={cn(
+                      "text-xs font-bold uppercase tracking-wider",
+                      selecionado ? "text-white" : "text-zinc-800",
+                    )}
+                  >
+                    {labels[option]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
+    />
+  );
+}
 
 export function RelatorioForm() {
   const solicitar = useSolicitarRelatorio();
@@ -97,17 +152,19 @@ export function RelatorioForm() {
   }
 
   return (
-    <Card className="gap-4 py-4">
-      <CardHeader className="px-4">
-        <CardTitle className="text-base">Novo relatório</CardTitle>
-        <Text className="text-sm text-muted-foreground">
+    <Card className="gap-5 rounded-none border border-zinc-300 bg-white py-5">
+      <CardHeader className="px-6">
+        <CardTitle className="text-lg font-bold uppercase tracking-wide text-zinc-950">
+          Novo relatório
+        </CardTitle>
+        <Text className="mt-1 text-sm font-normal text-zinc-700">
           O relatório é gerado em segundo plano com os dados da sua empresa. Você
           pode sair desta tela e voltar depois.
         </Text>
       </CardHeader>
 
-      <CardContent className="gap-4 px-4">
-        <ChipsField
+      <CardContent className="gap-5 px-6">
+        <RetoOpcoesField
           control={control}
           name="tipo"
           label="Tipo de relatório"
@@ -115,7 +172,7 @@ export function RelatorioForm() {
           labels={TIPO_LABELS}
         />
 
-        <ChipsField
+        <RetoOpcoesField
           control={control}
           name="periodo"
           label="Período"
@@ -149,7 +206,9 @@ export function RelatorioForm() {
         <ControlledInput
           control={control}
           name="pedido"
-          label={tipo === "custom" ? "Descreva o relatório *" : "Detalhes (opcional)"}
+          label={
+            tipo === "custom" ? "Descreva o relatório *" : "Detalhes (opcional)"
+          }
           placeholder={
             tipo === "custom"
               ? "Ex.: ordens de serviço atrasadas por ativo crítico"
@@ -160,13 +219,27 @@ export function RelatorioForm() {
         />
 
         <View className="items-end">
-          <Button
-            onPress={handleSubmit(onSubmit)}
-            disabled={solicitar.isPending}
+          <Pressable
+            accessibilityRole="button"
             accessibilityLabel="Solicitar relatório"
+            disabled={solicitar.isPending}
+            onPress={handleSubmit(onSubmit)}
+            className={cn(
+              "rounded-none border px-5 py-3",
+              solicitar.isPending
+                ? "border-zinc-300 bg-zinc-200"
+                : "border-brand bg-brand hover:opacity-95 active:opacity-90",
+            )}
           >
-            <Text>{solicitar.isPending ? "Solicitando..." : "Solicitar relatório"}</Text>
-          </Button>
+            <Text
+              className={cn(
+                "text-xs font-bold uppercase tracking-wider",
+                solicitar.isPending ? "text-zinc-500" : "text-white",
+              )}
+            >
+              {solicitar.isPending ? "Solicitando..." : "Solicitar relatório"}
+            </Text>
+          </Pressable>
         </View>
       </CardContent>
     </Card>

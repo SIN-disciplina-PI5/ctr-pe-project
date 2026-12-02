@@ -15,24 +15,30 @@ type ParadasFiltrosProps = {
 
 export function ParadasFiltros({ status, onStatusChange }: ParadasFiltrosProps) {
   return (
-    <View className="flex-row flex-wrap gap-2 mb-4">
-      {STATUS_OPTIONS.map((op) => (
-        <Pressable
-          key={String(op.value)}
-          onPress={() => onStatusChange(op.value)}
-          className={`px-3 py-1 rounded-full border ${
-            status === op.value ? "bg-primary border-primary" : "border-border bg-card"
-          }`}
-        >
-          <Text
-            className={`text-xs ${
-              status === op.value ? "text-primary-foreground" : "text-foreground"
-            }`}
+    <View className="mb-4 flex-row flex-wrap gap-2.5">
+      {STATUS_OPTIONS.map((op) => {
+        const selecionado = status === op.value;
+
+        return (
+          <Pressable
+            key={String(op.value)}
+            onPress={() => onStatusChange(op.value)}
+            style={
+              selecionado
+                ? { backgroundColor: "#EA580C", borderColor: "#EA580C" }
+                : { backgroundColor: "#FFFFFF", borderColor: "#D4D4D8" }
+            }
+            className="rounded-none border px-3.5 py-2"
           >
-            {op.label}
-          </Text>
-        </Pressable>
-      ))}
+            <Text
+              style={{ color: selecionado ? "#FFFFFF" : "#18181B" }}
+              className="rounded-none text-xs font-extrabold uppercase tracking-wider"
+            >
+              {op.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

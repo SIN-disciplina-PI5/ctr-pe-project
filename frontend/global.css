@@ -3,60 +3,82 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    font-size: 16px;
+  }
+
   :root {
-    --background: 40 20% 97%;
+    --background: 240 5% 96%;
     --foreground: 240 6% 8%;
     --card: 0 0% 100%;
     --card-foreground: 240 6% 8%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 6% 8%;
-    --primary: 240 6% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 40 14% 93%;
-    --secondary-foreground: 240 6% 12%;
-    --muted: 40 14% 94%;
-    --muted-foreground: 30 6% 38%;
-    --accent: 24 100% 95%;
-    --accent-foreground: 18 75% 32%;
-    --destructive: 0 72% 51%;
-    --border: 40 10% 88%;
-    --input: 40 10% 86%;
-    --ring: 22 89% 54%;
-    --brand: 22 89% 54%;
-    --brand-foreground: 240 6% 8%;
-    --radius: 0.75rem;
-    --chart-1: 22 89% 54%;
-    --chart-2: 40 100% 56%;
-    --chart-3: 240 4% 26%;
-    --chart-4: 152 60% 40%;
-    --chart-5: 262 70% 62%;
+    --primary: 18 82% 46%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 91%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 240 5% 92%;
+    --muted-foreground: 240 4% 34%;
+    --accent: 18 65% 94%;
+    --accent-foreground: 18 82% 34%;
+    --destructive: 0 72% 48%;
+    --border: 240 5% 82%;
+    --input: 240 5% 80%;
+    --ring: 18 82% 46%;
+    --brand: 18 82% 46%;
+    --brand-foreground: 0 0% 100%;
+    --radius: 0px;
+    --chart-1: 18 82% 46%;
+    --chart-2: 36 85% 46%;
+    --chart-3: 240 5% 28%;
+    --chart-4: 152 55% 36%;
+    --chart-5: 215 65% 42%;
   }
 
   .dark:root {
-    --background: 240 5% 7%;
-    --foreground: 40 15% 96%;
-    --card: 240 5% 10%;
-    --card-foreground: 40 15% 96%;
-    --popover: 240 5% 10%;
-    --popover-foreground: 40 15% 96%;
-    --primary: 40 15% 96%;
-    --primary-foreground: 240 6% 8%;
-    --secondary: 240 4% 15%;
-    --secondary-foreground: 40 15% 96%;
-    --muted: 240 4% 14%;
-    --muted-foreground: 35 6% 62%;
-    --accent: 22 45% 17%;
-    --accent-foreground: 24 95% 70%;
-    --destructive: 0 70% 58%;
-    --border: 240 4% 17%;
-    --input: 240 4% 20%;
-    --ring: 22 89% 54%;
-    --brand: 22 89% 54%;
-    --brand-foreground: 240 6% 8%;
-    --chart-1: 22 89% 54%;
-    --chart-2: 40 100% 60%;
-    --chart-3: 240 4% 60%;
-    --chart-4: 152 55% 48%;
-    --chart-5: 262 70% 70%;
+    --background: 240 5% 96%;
+    --foreground: 240 6% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 6% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 6% 8%;
+    --primary: 18 82% 46%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 91%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 240 5% 92%;
+    --muted-foreground: 240 4% 34%;
+    --accent: 18 65% 94%;
+    --accent-foreground: 18 82% 34%;
+    --destructive: 0 72% 48%;
+    --border: 240 5% 82%;
+    --input: 240 5% 80%;
+    --ring: 18 82% 46%;
+    --brand: 18 82% 46%;
+    --brand-foreground: 0 0% 100%;
+    --radius: 0px;
+    --chart-1: 18 82% 46%;
+    --chart-2: 36 85% 46%;
+    --chart-3: 240 5% 28%;
+    --chart-4: 152 55% 36%;
+    --chart-5: 215 65% 42%;
   }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e4e4e7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #a1a1aa;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #71717a;
 }

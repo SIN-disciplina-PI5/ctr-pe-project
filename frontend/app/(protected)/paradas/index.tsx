@@ -1,5 +1,5 @@
+import { View, FlatList, Pressable } from "react-native";
 import { useState } from "react";
-import { View, Text, FlatList, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import { useParadas } from "@/features/paradas/paradas.hooks";
 import { useEmpresaStore } from "@/store/empresa-store";
@@ -9,6 +9,7 @@ import { ModalCancelarParada } from "@/features/paradas/modal-cancelar-parada";
 import { ParadasFiltros } from "@/features/paradas/paradas-filtros";
 import type { StatusParada } from "@/features/paradas/paradas.types";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { Text } from "@/components/ui/text";
 
 const STATUS_LABELS: Record<StatusParada, string> = {
   ABERTA: "Aberta",
@@ -16,16 +17,28 @@ const STATUS_LABELS: Record<StatusParada, string> = {
   CANCELADA: "Cancelada",
 };
 
-const STATUS_COLORS: Record<StatusParada, string> = {
-  ABERTA: "bg-yellow-100",
-  ENCERRADA: "bg-green-100",
-  CANCELADA: "bg-muted",
+type EstiloStatus = {
+  backgroundColor: string;
+  borderColor: string;
+  textColor: string;
 };
 
-const STATUS_TEXT_COLORS: Record<StatusParada, string> = {
-  ABERTA: "text-yellow-700",
-  ENCERRADA: "text-green-700",
-  CANCELADA: "text-muted-foreground",
+const ESTILOS_STATUS: Record<StatusParada, EstiloStatus> = {
+  ABERTA: {
+    backgroundColor: "#FFEDD5",
+    borderColor: "#FDBA74",
+    textColor: "#7C2D12",
+  },
+  ENCERRADA: {
+    backgroundColor: "#F4F4F5",
+    borderColor: "#D4D4D8",
+    textColor: "#27272A",
+  },
+  CANCELADA: {
+    backgroundColor: "#F4F4F5",
+    borderColor: "#D4D4D8",
+    textColor: "#27272A",
+  },
 };
 
 export default function ParadasScreen() {
@@ -51,89 +64,146 @@ export default function ParadasScreen() {
   }
 
   return (
-    <View className="flex-1 bg-background p-4">
-      <View className="flex-row items-center justify-between mb-4">
-        <Text className="text-foreground text-xl font-bold">Paradas</Text>
+    <View className="flex-1 bg-background">
+      <View className="min-h-[84px] flex-row flex-wrap items-center justify-between gap-4 rounded-none border-b border-zinc-300 border-t-[3px] border-t-brand bg-white px-6 py-4">
+        <View className="flex-1 justify-center">
+          <Text className="text-2xl font-bold uppercase tracking-wide text-zinc-950">
+            Paradas
+          </Text>
+          <Text className="mt-1 text-sm font-semibold text-zinc-700">
+            Registro e acompanhamento de paradas de ativos.
+          </Text>
+        </View>
+
         <RoleGate perfis={["ADMIN", "SUPERVISOR"]}>
           <Pressable
             onPress={() => router.push("/(protected)/paradas/nova")}
-            className="bg-primary px-4 py-2 rounded-md"
+            className="rounded-none border border-brand bg-brand px-5 py-2.5 hover:bg-brand/90 active:bg-brand/80"
           >
-            <Text className="text-primary-foreground text-sm font-medium">Nova parada</Text>
+            <Text className="text-sm font-extrabold uppercase tracking-wider text-white">
+              Nova parada
+            </Text>
           </Pressable>
         </RoleGate>
       </View>
 
-      <ParadasFiltros status={statusFiltro} onStatusChange={setStatusFiltro} />
+      <View className="flex-1 px-5 py-5 md:px-6">
+        <View className="mb-4">
+          <ParadasFiltros status={statusFiltro} onStatusChange={setStatusFiltro} />
+        </View>
 
-      {isLoading && <Text className="text-muted-foreground text-center">Carregando...</Text>}
-      {isError && <Text className="text-destructive text-center">Erro ao carregar paradas.</Text>}
-
-      <FlatList
-        data={paradas}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View className="bg-card border border-border rounded-lg p-4 mb-3">
-            <View className="flex-row items-center justify-between mb-2">
-              <View className={`px-2 py-0.5 rounded-full ${STATUS_COLORS[item.status]}`}>
-                <Text className={`text-xs font-medium ${STATUS_TEXT_COLORS[item.status]}`}>
-                  {STATUS_LABELS[item.status]}
-                </Text>
-              </View>
-              {item.programada && (
-                <View className="bg-blue-100 px-2 py-0.5 rounded-full">
-                  <Text className="text-blue-700 text-xs">Programada</Text>
-                </View>
-              )}
-            </View>
-
-            <Text className="text-foreground text-sm mb-1">
-              Início: {formatDate(item.inicioEm)}
-            </Text>
-            {item.fimEm && (
-              <Text className="text-foreground text-sm mb-1">
-                Fim: {formatDate(item.fimEm)}
-              </Text>
-            )}
-            {item.duracaoMinutos != null && (
-              <Text className="text-muted-foreground text-sm mb-1">
-                Duração: {item.duracaoMinutos} min
-              </Text>
-            )}
-            {item.motivo && (
-              <Text className="text-muted-foreground text-sm mb-1">
-                Motivo: {item.motivo}
-              </Text>
-            )}
-
-            <View className="flex-row gap-3 mt-2">
-              <Pressable onPress={() => router.push(`/(protected)/paradas/${item.id}`)}>
-                <Text className="text-primary text-sm">Detalhes</Text>
-              </Pressable>
-              <RoleGate perfis={["ADMIN", "SUPERVISOR"]}>
-                {item.status === "ABERTA" && (
-                  <>
-                    <Pressable onPress={() => setEncerrarId(item.id)}>
-                      <Text className="text-primary text-sm">Encerrar</Text>
-                    </Pressable>
-                    <Pressable onPress={() => setCancelarId(item.id)}>
-                      <Text className="text-destructive text-sm">Cancelar</Text>
-                    </Pressable>
-                  </>
-                )}
-              </RoleGate>
-            </View>
-          </View>
+        {isLoading && (
+          <Text className="py-4 text-center text-base font-bold text-zinc-900">
+            Carregando...
+          </Text>
         )}
-        ListEmptyComponent={
-          !isLoading ? (
-            <EmptyState title="Nenhuma parada encontrada" description="As paradas de ativos registradas aparecerão aqui." />
-          ) : null
-        }
-      />
+        {isError && (
+          <Text className="py-4 text-center text-base font-extrabold text-zinc-950">
+            Erro ao carregar paradas.
+          </Text>
+        )}
 
-      <ModalEncerrarParada paradaId={encerrarId} onClose={() => setEncerrarId(null)} />
-      <ModalCancelarParada paradaId={cancelarId} onClose={() => setCancelarId(null)} />
+        <FlatList
+          data={paradas}
+          keyExtractor={(item) => item.id}
+          contentContainerClassName="gap-3.5 pb-8"
+          renderItem={({ item }) => {
+            const estilo = ESTILOS_STATUS[item.status] ?? ESTILOS_STATUS.CANCELADA;
+
+            return (
+              <View className="rounded-none border border-zinc-300 bg-white p-5">
+                <View className="mb-3 flex-row flex-wrap items-center justify-between gap-2">
+                  <View
+                    style={{
+                      backgroundColor: estilo.backgroundColor,
+                      borderColor: estilo.borderColor,
+                    }}
+                    className="self-start rounded-none border px-2.5 py-1"
+                  >
+                    <Text
+                      style={{ color: estilo.textColor }}
+                      className="rounded-none text-xs font-extrabold uppercase tracking-wider"
+                    >
+                      {STATUS_LABELS[item.status]}
+                    </Text>
+                  </View>
+
+                  {item.programada && (
+                    <View
+                      style={{
+                        backgroundColor: "#F4F4F5",
+                        borderColor: "#D4D4D8",
+                      }}
+                      className="self-start rounded-none border px-2.5 py-1"
+                    >
+                      <Text
+                        style={{ color: "#27272A" }}
+                        className="rounded-none text-xs font-extrabold uppercase tracking-wider"
+                      >
+                        Programada
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                <Text className="mb-1 text-base font-bold text-zinc-950">
+                  Início: {formatDate(item.inicioEm)}
+                </Text>
+                {item.fimEm && (
+                  <Text className="mb-1 text-base font-bold text-zinc-950">
+                    Fim: {formatDate(item.fimEm)}
+                  </Text>
+                )}
+                {item.duracaoMinutos != null && (
+                  <Text className="mb-1 text-sm font-bold text-zinc-800">
+                    Duração: {item.duracaoMinutos} min
+                  </Text>
+                )}
+                {item.motivo && (
+                  <Text className="mb-1 text-sm font-semibold text-zinc-800">
+                    Motivo: {item.motivo}
+                  </Text>
+                )}
+
+                <View className="mt-3.5 flex-row flex-wrap items-center gap-4">
+                  <Pressable onPress={() => router.push(`/(protected)/paradas/${item.id}`)}>
+                    <Text className="text-sm font-extrabold uppercase tracking-wider text-brand hover:underline">
+                      Detalhes
+                    </Text>
+                  </Pressable>
+                  <RoleGate perfis={["ADMIN", "SUPERVISOR"]}>
+                    {item.status === "ABERTA" && (
+                      <>
+                        <Pressable onPress={() => setEncerrarId(item.id)}>
+                          <Text className="text-sm font-extrabold uppercase tracking-wider text-zinc-950 hover:underline">
+                            Encerrar
+                          </Text>
+                        </Pressable>
+                        <Pressable onPress={() => setCancelarId(item.id)}>
+                          <Text className="text-sm font-extrabold uppercase tracking-wider text-zinc-700 hover:text-zinc-950 hover:underline">
+                            Cancelar
+                          </Text>
+                        </Pressable>
+                      </>
+                    )}
+                  </RoleGate>
+                </View>
+              </View>
+            );
+          }}
+          ListEmptyComponent={
+            !isLoading ? (
+              <EmptyState
+                title="Nenhuma parada encontrada"
+                description="As paradas de ativos registradas aparecerão aqui."
+              />
+            ) : null
+          }
+        />
+
+        <ModalEncerrarParada paradaId={encerrarId} onClose={() => setEncerrarId(null)} />
+        <ModalCancelarParada paradaId={cancelarId} onClose={() => setCancelarId(null)} />
+      </View>
     </View>
   );
 }

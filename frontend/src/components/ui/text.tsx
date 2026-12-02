@@ -6,7 +6,7 @@ import { Platform, Text as RNText, type Role } from 'react-native';
 
 const textVariants = cva(
   cn(
-    'text-foreground text-base',
+    'font-sans text-foreground text-base',
     Platform.select({
       web: 'select-text',
     })
@@ -28,7 +28,7 @@ const textVariants = cva(
         p: 'mt-3 leading-7 sm:mt-6',
         blockquote: 'mt-4 border-l-2 pl-3 italic sm:mt-6 sm:pl-6',
         code: cn(
-          'bg-muted relative rounded px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold'
+          'bg-muted relative rounded-none px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold'
         ),
         lead: 'text-muted-foreground text-xl',
         large: 'text-lg font-semibold',
@@ -68,6 +68,7 @@ function Text({
   className,
   asChild = false,
   variant = 'default',
+  style,
   ...props
 }: React.ComponentProps<typeof RNText> &
   React.RefAttributes<typeof RNText> &
@@ -79,6 +80,10 @@ function Text({
   return (
     <Component
       className={cn(textVariants({ variant }), textClass, className)}
+      style={Platform.select({
+        web: [{ fontFamily: 'Bahnschrift, "DIN Alternate", "Franklin Gothic Medium", sans-serif' }, style],
+        default: style,
+      })}
       role={variant ? ROLE[variant] : undefined}
       aria-level={variant ? ARIA_LEVEL[variant] : undefined}
       {...props}

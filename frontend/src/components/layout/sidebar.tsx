@@ -87,7 +87,6 @@ type SidebarProps = {
   onLogout: () => void;
 };
 
-// Menu lateral escuro, usado fixo no desktop e como gaveta no celular.
 export function Sidebar({
   pathname,
   nomeUsuario,
@@ -96,23 +95,28 @@ export function Sidebar({
   onLogout,
 }: SidebarProps) {
   return (
-    <View className="flex-1 bg-[#131316]">
-      <View className="flex-row items-center justify-between px-5 pb-5 pt-6">
-        <Logo claro showName size={34} />
+    <View className="flex-1 rounded-none border-r border-zinc-700 border-t-[3px] border-t-brand bg-[#27272A]">
+      <View className="min-h-[84px] flex-row items-center justify-between gap-3 border-b border-zinc-700 px-5 py-4">
+        <View className="flex-1">
+          <Logo claro showName size={34} />
+        </View>
         <Pressable
           onPress={() => onNavigate("/alertas/me")}
-          className="h-9 w-9 items-center justify-center rounded-xl bg-white/5 hover:bg-white/10"
+          accessibilityLabel="Meus alertas"
+          className="h-10 w-10 shrink-0 items-center justify-center rounded-none border border-zinc-600 bg-[#1D1D21] hover:border-brand hover:bg-zinc-900 active:border-brand active:bg-zinc-900"
         >
-          <Icon as={Bell} size={16} className="text-zinc-300" />
+          <Icon as={Bell} size={18} className="text-white" />
         </Pressable>
       </View>
 
-      <View className="px-4 pb-4">
-        <Text className="mb-1.5 px-1 text-xs font-medium text-zinc-500">Empresa</Text>
+      <View className="border-b border-zinc-700 px-4 py-3.5">
+        <Text className="mb-1.5 px-1 text-xs font-bold uppercase tracking-wider text-zinc-200">
+          Unidade / Empresa
+        </Text>
         <EmpresaCompactSelect variant="sidebar" />
       </View>
 
-      <ScrollView className="flex-1" contentContainerClassName="gap-5 px-3 pb-4 pt-1">
+      <ScrollView className="flex-1" contentContainerClassName="gap-5 px-3 py-4">
         {NAV_GROUPS.map((grupo) => {
           const itens = grupo.itens.filter((item) =>
             hasPermission(perfilUsuario, item.permission),
@@ -120,8 +124,8 @@ export function Sidebar({
           if (itens.length === 0) return null;
 
           return (
-            <View key={grupo.titulo} className="gap-0.5">
-              <Text className="mb-1 px-3 text-xs font-medium text-zinc-500">
+            <View key={grupo.titulo} className="gap-1.5">
+              <Text className="mb-0.5 px-1 text-xs font-bold uppercase tracking-wider text-zinc-200">
                 {grupo.titulo}
               </Text>
               {itens.map((item) => {
@@ -131,19 +135,21 @@ export function Sidebar({
                     key={item.href}
                     onPress={() => onNavigate(item.href)}
                     className={cn(
-                      "flex-row items-center gap-3 rounded-xl px-3 py-2.5",
-                      selecionado ? "bg-brand" : "hover:bg-white/5 active:bg-white/10",
+                      "flex-row items-center gap-3.5 rounded-none border px-3.5 py-3",
+                      selecionado
+                        ? "border-brand bg-brand"
+                        : "border-zinc-700 bg-[#1D1D21] hover:border-brand hover:bg-zinc-900 active:border-brand active:bg-zinc-900",
                     )}
                   >
                     <Icon
                       as={item.icon}
-                      size={18}
-                      className={selecionado ? "text-brand-foreground" : "text-zinc-400"}
+                      size={20}
+                      className="text-white"
                     />
                     <Text
                       className={cn(
-                        "text-sm font-medium",
-                        selecionado ? "text-brand-foreground" : "text-zinc-300",
+                        "text-base text-white",
+                        selecionado ? "font-bold" : "font-semibold",
                       )}
                     >
                       {item.label}
@@ -156,30 +162,33 @@ export function Sidebar({
         })}
       </ScrollView>
 
-      <View className="m-3 flex-row items-center gap-3 rounded-2xl bg-white/5 p-3">
+      <View className="m-3 flex-row items-center gap-3 rounded-none border border-zinc-700 bg-[#1D1D21] p-3.5">
         <Pressable
           onPress={() => onNavigate("/perfil")}
           className="flex-1 flex-row items-center gap-3"
         >
-          <View className="h-9 w-9 items-center justify-center rounded-full bg-brand">
-            <Text className="text-xs font-bold text-brand-foreground">
+          <View className="h-10 w-10 items-center justify-center rounded-none bg-brand">
+            <Text className="text-sm font-bold text-white">
               {iniciais(nomeUsuario)}
             </Text>
           </View>
           <View className="flex-1">
-            <Text numberOfLines={1} className="text-sm font-medium text-zinc-100">
+            <Text numberOfLines={1} className="text-base font-bold text-white">
               {nomeUsuario ?? "Usuário"}
             </Text>
-            <Text numberOfLines={1} className="text-xs text-zinc-500">
+            <Text
+              numberOfLines={1}
+              className="text-xs font-semibold uppercase tracking-wider text-zinc-300"
+            >
               {perfilUsuario ?? "Sem perfil"}
             </Text>
           </View>
         </Pressable>
         <Pressable
           onPress={onLogout}
-          className="h-9 w-9 items-center justify-center rounded-xl hover:bg-white/10"
+          className="h-10 w-10 items-center justify-center rounded-none border border-zinc-700 bg-[#27272A] hover:border-brand hover:bg-zinc-900"
         >
-          <Icon as={LogOut} size={16} className="text-zinc-400" />
+          <Icon as={LogOut} size={18} className="text-white" />
         </Pressable>
       </View>
     </View>
